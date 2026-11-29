@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "besttask": {
+      "type": "http",
+      "url": "${BESTTASK_MCP_ENDPOINT}",
+      "headers": {
+        "Authorization": "${BESTTASK_API_TOKEN}"
+      }
+    }
+  }
+}
