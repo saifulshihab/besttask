@@ -4,11 +4,19 @@
 
 ### Before you deploy
 
+- **Run the new migration `20261129120000_api_tokens`** before starting the updated API. It adds the `ApiToken` table and changes nothing else. The production container applies it on start (`prisma migrate deploy`); locally run `npm run db:migrate`.
+- **The MCP endpoint is `/mcp` on the API's own host**, beside `/api`. A proxy or host in front of the API must route it to the API. Browsers never call it, so it needs no CORS.
 - **Take a backup first: the new migration `20261127000000_drop_workspace_activity` permanently deletes activity rows.** It removes the workspace-level events (workspace created or renamed, members added, deactivated, reactivated or removed, ownership transferred), which nothing can read since workspace Activity was removed, and the events of projects that no longer exist. Project activity is untouched. The production container applies it on start (`prisma migrate deploy`); locally run `npm run db:migrate`. To see what it will remove: `SELECT count(*) FROM "ActivityEvent" WHERE "projectId" IS NULL` plus `… WHERE NOT EXISTS (SELECT 1 FROM "Project" p WHERE p.id = "projectId")`.
 - **Run the new migrations** (`20261121130005_notifications`, `20261126160000_chat_channels`) before starting the updated API. They add the `Notification` and `Channel` tables and give every existing project a `#general` channel; nothing else changes. The production container applies them on start (`prisma migrate deploy`); locally run `npm run db:migrate`.
 - **Chat needs WebSockets to the API.** Sockets use `/socket.io` on the API's own host and port, so a proxy or host in front of the API must pass WebSocket upgrades through. Chat presence and delivery are kept in the API process's memory: run a single API instance (several would need a socket.io adapter and sticky sessions).
 
 ### Added
+
+- MCP server: AI assistants such as Claude Code and Cursor can work in BestTask as you.
+  - **API tokens** in Account settings: create a personal token with a name and an expiry (30 days, 90 days, 1 year or never). It is shown once, together with a ready-to-paste Claude Code command and a JSON config for other clients. The list shows each token's start, when it was created and last used, and when it expires; Revoke stops it at once. Changing your password or deleting your account revokes all your tokens (C16).
+  - **Tools**: list workspaces, projects, members, labels and tasks (filtered by status, priority, assignee, label, due date or text); read a task with its subtasks and comments; create, update and delete tasks and subtasks; add, edit and delete your comments; create and delete labels; read and mark notifications; read project and task activity. Tasks can be named by key (`WEB-12`) and projects by key (`WEB`) (C17).
+  - The assistant has exactly your permissions in every workspace you belong to, and nothing more. What it does appears in Activity and notifies people as if you did it in the app. Deleted tasks and labels can be restored with `undo_delete` within the usual six seconds. Workspace and project administration and chat are not available over MCP (R13).
+  - API: `POST /mcp` (Streamable HTTP, stateless, `Authorization: Bearer bt_pat_…`); `GET`, `POST /auth/tokens` and `DELETE /auth/tokens/:tokenId`, which take a session token. API tokens work only on `/mcp`, and session tokens don't work there.
 
 - Project chat:
   - **Chat** is a project link in the sidebar, after My work, with the project's unread count; it is also in ⌘K and in the phone's bottom navigation. It opens the chat screen: a column with the project's channels and direct messages (everyone else on the project, with an online dot or offline ring), beside the open conversation (`/w/…/p/…/chat/<channel id or dm-<userId>>`). On phones the list and the conversation are separate screens.

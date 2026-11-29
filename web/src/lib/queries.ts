@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, apiAll } from "./api";
 import type {
+  ApiToken,
   AppNotification,
   Channel,
   NotificationSummary,
@@ -29,6 +30,7 @@ import type {
  */
 export const keys = {
   me: ["me"] as const,
+  apiTokens: ["me", "api-tokens"] as const,
   workspaces: ["workspaces"] as const,
   workspace: (id: string) => ["workspace", id] as const,
   projects: (workspaceId: string) => ["workspace", workspaceId, "projects"] as const,
@@ -61,6 +63,11 @@ export const meQuery = queryOptions({
   queryKey: keys.me,
   queryFn: ({ signal }) => api<Me>("/auth/me", { signal }),
   staleTime: 5 * 60_000,
+});
+
+export const apiTokensQuery = queryOptions({
+  queryKey: keys.apiTokens,
+  queryFn: ({ signal }) => api<ApiToken[]>("/auth/tokens", { signal }),
 });
 
 export const workspacesQuery = queryOptions({

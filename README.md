@@ -28,6 +28,7 @@ authorization or business rules.
 - **My work**: your assigned tasks in a project, grouped by due date
 - **Notifications** in the app for assignments, comments and status changes on your tasks
 - **Members** management with explicit project roles (no invitations)
+- **MCP server** so AI assistants (Claude Code, Cursor, …) can work on your tasks with a personal API token; see [Connecting an AI assistant (MCP)](#connecting-an-ai-assistant-mcp)
 
 ## Running it
 
@@ -138,8 +139,9 @@ src/                    # Express API
   server.ts app.ts routes.ts env.ts
   lib/                  prisma, tokens, password, errors, http, pagination, rbac, …
   middleware/           requireAuth, errorHandler
-  modules/<auth|workspaces|projects|tasks|labels|comments|activity|notifications>/
+  modules/<auth|tokens|workspaces|projects|tasks|labels|comments|activity|notifications|chat>/
                         *.routes.ts  *.controller.ts  *.service.ts  *.schema.ts
+  mcp/                  MCP endpoint (server.ts) and tools over the services (tools.ts)
 
 web/                    # Vite + React app
   src/routes/           file-based TanStack Router routes (/login, /w/$workspaceId/…)
@@ -157,15 +159,51 @@ controllers validate input and call services, and services hold business logic.
 
 Services never touch `req` or `res`. They take an explicit `actor` and plain
 arguments, and they perform their own authorization through
-`requireMembership`. That is what makes an MCP phase straightforward: a tool
-handler builds an actor and calls the same function the HTTP layer calls, with
-identical permission checks and no HTTP round trip.
+`requireMembership`. That is what makes the MCP server thin: a tool handler
+gets the token owner's actor and calls the same function the HTTP layer calls,
+with identical permission checks and no HTTP round trip.
 
 ```
 Express routes/controllers ─┐
                             ├─> services ──> Prisma ──> Postgres
-MCP tools (later)          ─┘
+MCP tools (src/mcp)        ─┘
 ```
+
+## Connecting an AI assistant (MCP)
+
+The API serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp`
+(Streamable HTTP, stateless) next to `/api`. In development the web app proxies
+it, so `http://localhost:3100/mcp` works as well as `http://localhost:4000/mcp`.
+
+1. In the app, open **Account settings → API tokens → New token**, and copy the
+   token (`bt_pat_…`); it is shown once.
+2. Add the server to your client. Claude Code:
+
+   ```bash
+   claude mcp add --transport http besttask https://<your-api-host>/mcp \
+     --header "Authorization: Bearer bt_pat_…"
+   ```
+
+   Other clients take the same URL and header in their JSON config. The token
+   dialog shows both, filled in.
+
+The assistant acts as you, with exactly your permissions (see C16, C17 and R13
+in the [feature matrix](FEATURE_MATRIX.md)), and what it does shows in Activity
+and notifies people as if you did it in the app. Tasks are referred to by key
+(`WEB-12`) or id, and projects by key (`WEB`) or id.
+
+| Tools | |
+| --- | --- |
+| Orientation | `whoami`, `list_workspaces`, `list_projects`, `list_project_members`, `list_labels` |
+| Tasks | `list_tasks`, `get_task` (with subtasks and comments), `create_task`, `update_task` (fields and labels), `delete_task`, `undo_delete` |
+| Comments | `list_comments`, `add_comment`, `edit_comment`, `delete_comment` |
+| Labels | `create_label`, `delete_label` |
+| Awareness | `list_notifications`, `mark_notifications_read`, `project_activity` |
+
+Deletes keep the app's six-second Undo: `delete_task` and `delete_label` return
+a `recoveryId` for `undo_delete`. Workspace and project administration and chat
+are not available over MCP. Revoke a token from the same page; changing your
+password revokes all of them.
 
 ## API reference
 
@@ -176,6 +214,7 @@ except register, login, and refresh.
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`
 - `GET /auth/me`
+- `GET /auth/tokens`, `POST /auth/tokens` (`{ name, expiresInDays: 30 | 90 | 365 | null }`; the response's `token` is shown once), `DELETE /auth/tokens/:tokenId`: your personal API tokens for MCP. These routes take a session token, not an API token.
 
 ### Workspaces and members
 

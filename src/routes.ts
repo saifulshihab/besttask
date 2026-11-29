@@ -25,12 +25,14 @@ import {
   notificationsRouter,
   workspaceNotificationsRouter,
 } from "./modules/notifications/notifications.routes.js";
+import { tokensRouter } from "./modules/tokens/tokens.routes.js";
 import { workspacesRouter } from "./modules/workspaces/workspaces.routes.js";
 
 import { viewsRouter } from "./modules/projects/views.routes.js";
 export const apiRouter = Router();
 apiRouter.use("/projects/:projectId/views", viewsRouter);
 
+apiRouter.use("/auth/tokens", tokensRouter);
 apiRouter.use("/auth", authRouter);
 
 // Nested routers come first so their paths are not swallowed by the

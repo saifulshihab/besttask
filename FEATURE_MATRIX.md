@@ -198,6 +198,8 @@ All allowed task actions below apply to accessible, active projects. Admins/memb
 | C13 | Receive in-app notifications about own tasks | ✅ | ✅ | ✅ | Assignment to the actor; comments on tasks the actor created, is assigned to, or commented on; status changes on tasks the actor created or is assigned to. Never for the actor's own actions. Only for projects the actor can currently access, checked on every read. In-app only: no email (R12). |
 | C14 | Mark own notifications read or unread, one or all | ✅ | ✅ | ✅ | Own notifications only; another user's notification answers 404. |
 | C15 | See counts of own overdue and due-today tasks | ✅ | ✅ | ✅ | Counted in the selected project, computed on request in the actor's timezone; not stored as notifications. Links to that project's My work (V14). The unread count stays workspace-wide. |
+| C16 | Create, list, and revoke own API tokens | ✅ | ✅ | ✅ | Personal and account-wide (every workspace the user belongs to). Managed from a signed-in session only, never with a token; another user's token answers 404. Expiry 30/90/365 days or never; the value is shown once. Changing the password or deleting the account revokes all of them (R13). |
+| C17 | Use BestTask from an MCP client with an API token | ✅ | ✅ | ✅ | Acts as the token's owner with exactly their permissions under this matrix: tasks, subtasks, comments, labels, notifications and activity, including deletes with the R7 Undo window. Workspace and project administration and chat are not available over MCP (R13). |
 
 ## Chat
 
@@ -241,6 +243,7 @@ Chat belongs to a project: its channels and direct messages are open only to the
 | R10 | Existing database data | Discard the existing configured Prisma Postgres development/production database data and initialize the new schema with fresh data. No existing-data migration, role mapping, label conversion, or legacy membership backfill is required. Schema creation/versioning is still required for fresh installs. | Agreed. Reset the existing configured hosted Prisma Postgres database as clarified by the user. Verify the configured target before execution; the configured hosted database reset has now been executed. |
 | R11 | Existing capabilities and account deletion | Retain Active / Paused / Completed project statuses. Users may edit own comments and owner/admin may edit labels. Before deleting an account, transfer or delete its owned workspaces; retain surviving authored history. | Agreed. |
 | R12 | Preferences and notifications | Persist personal preferences per account and board settings per project. Appearance controls on desktop and mobile. Exclude all email sending, including notification/reminder/digest emails and email-based password reset; remove the associated email preference controls. | Agreed: no email-sending features. |
+| R13 | MCP access | AI assistants connect over MCP with personal API tokens (no OAuth for now). A token acts as its owner, adds no permissions and bypasses no rule: every tool calls the same services and checks as the app, and its actions appear in Activity and notify people exactly like the owner's own actions, with no "via MCP" marker. Tokens are account-wide, accepted only on the MCP endpoint, and revoked by a password change or account deletion. Deletes are included and keep the six-second Undo (R7). | Agreed. |
 
 ## Notes
 

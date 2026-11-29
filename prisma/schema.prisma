@@ -56,7 +56,8 @@ model User {
 
   memberships         Membership[]
   refreshTokens       RefreshToken[]
-  createdTasks        Task[]          @relation("TaskCreator")
+  apiTokens           ApiToken[]
+  createdTasks       Task[]          @relation("TaskCreator")
   assignedTasks       Task[]          @relation("TaskAssignee")
   comments            Comment[]
   activity            ActivityEvent[]
@@ -73,6 +74,23 @@ model RefreshToken {
   expiresAt DateTime
   revokedAt DateTime?
   createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Personal API tokens for the MCP endpoint. Like refresh tokens, only the
+/// HMAC of the token is stored; `prefix` is the visible start shown in lists.
+model ApiToken {
+  id         String    @id @default(uuid(7))
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  prefix     String
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

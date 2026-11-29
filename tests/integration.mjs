@@ -996,6 +996,269 @@ try {
   );
   check(memberSocket.connected, "Other sessions stay connected");
   for (const socket of sockets) socket.disconnect();
+
+  // MCP: personal API tokens and the /mcp endpoint, acting as the token's owner.
+  {
+  const mcpUrl = base.replace(/\/api\/?$/, "") + "/mcp";
+  let rpcId = 0;
+  const mcpPost = (token, message) =>
+    fetch(mcpUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, ...message }),
+    });
+  const rpc = async (token, method, params = {}) => {
+    const response = await mcpPost(token, { method, params });
+    const body = await response.json();
+    assert.equal(response.status, 200, `MCP ${method}: ${JSON.stringify(body)}`);
+    assert.ok(!body.error, `MCP ${method}: ${JSON.stringify(body.error)}`);
+    assertions++;
+    return body.result;
+  };
+  /** Calls a tool; returns { error, data } with the parsed JSON text. */
+  const tool = async (token, name, args = {}) => {
+    const result = await rpc(token, "tools/call", { name, arguments: args });
+    const text = result.content?.[0]?.text ?? "";
+    let data = text;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // Error results are plain sentences.
+    }
+    return { error: result.isError ? text : null, data };
+  };
+
+  const memberToken = await request(
+    member,
+    "/auth/tokens",
+    "POST",
+    { name: "QA laptop", expiresInDays: 30 },
+    201,
+  );
+  check(
+    memberToken.token.startsWith("bt_pat_") &&
+      memberToken.token.startsWith(memberToken.prefix),
+    "API tokens are returned once, with a visible prefix",
+  );
+  const listedTokens = await request(member, "/auth/tokens");
+  check(
+    listedTokens.length === 1 &&
+      listedTokens[0].name === "QA laptop" &&
+      !("token" in listedTokens[0]) &&
+      !("tokenHash" in listedTokens[0]),
+    "Token lists never include the token or its hash",
+  );
+  await request(
+    member,
+    "/auth/tokens",
+    "POST",
+    { name: "", expiresInDays: 7 },
+    422,
+  );
+  check(
+    (await request(admin, "/auth/tokens")).length === 0,
+    "Tokens are personal",
+  );
+  await request(admin, `/auth/tokens/${memberToken.id}`, "DELETE", undefined, 404);
+  await request(
+    { tokens: { accessToken: memberToken.token } },
+    "/auth/me",
+    "GET",
+    undefined,
+    401,
+  );
+  check(
+    (await mcpPost(member.tokens.accessToken, { method: "tools/list" })).status === 401,
+    "MCP rejects browser session tokens",
+  );
+  check(
+    (await mcpPost(null, { method: "tools/list" })).status === 401,
+    "MCP requires a token",
+  );
+  check(
+    (await fetch(mcpUrl, { headers: { authorization: `Bearer ${memberToken.token}` } }))
+      .status === 405,
+    "MCP is stateless: GET has no stream",
+  );
+
+  const pat = memberToken.token;
+  const init = await rpc(pat, "initialize", {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "besttask-integration", version: "1" },
+  });
+  check(init.serverInfo.name === "besttask", "MCP initializes");
+  const { tools } = await rpc(pat, "tools/list");
+  const toolNames = new Set(tools.map((t) => t.name));
+  check(
+    ["list_projects", "create_task", "update_task", "delete_task", "undo_delete", "add_comment"].every(
+      (n) => toolNames.has(n),
+    ),
+    "MCP lists the task tools",
+  );
+  check(
+    tools.find((t) => t.name === "delete_task").annotations.destructiveHint === true &&
+      tools.find((t) => t.name === "get_task").annotations.readOnlyHint === true,
+    "MCP tools are annotated as read-only or destructive",
+  );
+
+  const me = await tool(pat, "whoami");
+  check(me.data.id === member.user.id, "MCP acts as the token's owner");
+  const mcpProjects = await tool(pat, "list_projects", { workspaceId: ws.id });
+  check(
+    mcpProjects.data.data.some((p) => p.key === "QA") &&
+      !mcpProjects.data.data.some((p) => p.key === "HIDE"),
+    "MCP lists only assigned projects",
+  );
+  const created = await tool(pat, "create_task", {
+    project: project.id,
+    title: "Created over MCP",
+    assignee: "me",
+    priority: "HIGH",
+    dueDate: "2027-01-15",
+  });
+  check(
+    !created.error &&
+      created.data.key.startsWith("QA-") &&
+      created.data.assignee.id === member.user.id &&
+      created.data.dueDate === "2027-01-15",
+    "MCP creates a task",
+  );
+  const subtask = await tool(pat, "create_task", {
+    project: project.id,
+    title: "MCP subtask",
+    parentTask: created.data.key,
+  });
+  check(subtask.data.parentTaskId === created.data.id, "MCP creates subtasks by key");
+  const updated = await tool(pat, "update_task", {
+    task: created.data.key,
+    status: "IN_REVIEW",
+    assignee: null,
+    description: "Edited by an agent",
+  });
+  check(
+    updated.data.status === "IN_REVIEW" &&
+      updated.data.assignee === null &&
+      updated.data.description === "Edited by an agent",
+    "MCP updates a task by key",
+  );
+  check(
+    (await tool(pat, "update_task", { task: created.data.key })).error !== null,
+    "MCP update needs a field",
+  );
+  await tool(pat, "add_comment", { task: created.data.key, body: "From MCP" });
+  const fetched = await tool(pat, "get_task", { task: created.data.id });
+  check(
+    fetched.data.comments.some((c) => c.body === "From MCP" && c.authorId === member.user.id) &&
+      fetched.data.subtasks.length === 1,
+    "MCP reads a task with its comments and subtasks",
+  );
+  const viaRest = await request(member, `/tasks/${created.data.id}`);
+  check(viaRest.status === "IN_REVIEW", "MCP writes are the app's data");
+  const mcpActivity = await tool(pat, "project_activity", {
+    project: project.id,
+    task: created.data.id,
+  });
+  check(
+    mcpActivity.data.data.some(
+      (e) => e.action === "task.created" && e.actor.id === member.user.id,
+    ),
+    "MCP actions are recorded as the person's activity",
+  );
+  const listed = await tool(pat, "list_tasks", {
+    project: project.id,
+    search: "Created over MCP",
+  });
+  check(
+    listed.data.data.length === 1 && !("description" in listed.data.data[0]),
+    "MCP lists tasks as summaries",
+  );
+
+  // hiddenTask is the owner's task in the unassigned project, from the start.
+  const denied = await tool(pat, "get_task", { task: hiddenTask.id });
+  check(/not found/i.test(denied.error ?? ""), "MCP can't read unassigned projects");
+  const deniedByKey = await tool(pat, "get_task", { task: hiddenTask.key });
+  check(/not found/i.test(deniedByKey.error ?? ""), "Task keys resolve only among visible projects");
+  const deniedProject = await tool(pat, "list_tasks", { project: "HIDE" });
+  check(/not found/i.test(deniedProject.error ?? ""), "Project keys resolve only among visible projects");
+  const mcpLabel = await tool(pat, "create_label", { project: "QA", name: "From MCP" });
+  check(!mcpLabel.error, "Members create labels (L03)");
+  const tagged = await tool(pat, "update_task", {
+    task: created.data.key,
+    addLabels: ["from mcp"],
+  });
+  check(tagged.data.labels.includes("From MCP"), "MCP attaches labels by name");
+  const deniedLabel = await tool(pat, "delete_label", { project: project.id, label: "From MCP" });
+  check(
+    /permission/i.test(deniedLabel.error ?? ""),
+    "MCP keeps project roles: members can't delete labels (L05)",
+  );
+
+  const removed = await tool(pat, "delete_task", { task: created.data.key });
+  check(typeof removed.data.recoveryId === "string", "MCP deletes with a recovery id");
+  check(
+    /not found/i.test((await tool(pat, "get_task", { task: created.data.key })).error ?? ""),
+    "Deleted tasks are gone from MCP",
+  );
+  await tool(pat, "undo_delete", { recoveryId: removed.data.recoveryId });
+  check(
+    !(await tool(pat, "get_task", { task: created.data.key })).error,
+    "MCP undoes its delete",
+  );
+  await request(member, `/tasks/${created.data.id}`, "DELETE");
+
+  const outsiderToken = await request(
+    outsider,
+    "/auth/tokens",
+    "POST",
+    { name: "Outsider", expiresInDays: null },
+    201,
+  );
+  check(outsiderToken.expiresAt === null, "Tokens can be created without expiry");
+  // The outsider is in the workspace by now, but on no project.
+  const outsiderProjects = await tool(outsiderToken.token, "list_projects", {
+    workspaceId: ws.id,
+  });
+  check(
+    !outsiderProjects.error && outsiderProjects.data.data.length === 0,
+    "MCP shows no projects to someone on none",
+  );
+  check(
+    /not found/i.test(
+      (await tool(outsiderToken.token, "get_task", { task: created.data.key })).error ?? "",
+    ),
+    "MCP hides tasks of projects you're not on",
+  );
+  // A password change revokes API tokens with every session; change it back
+  // so fixture cleanup can sign in.
+  await request(outsider, "/auth/password", "POST", {
+    currentPassword: password,
+    password: password + "x",
+  });
+  check(
+    (await mcpPost(outsiderToken.token, { method: "tools/list" })).status === 401,
+    "Changing the password revokes API tokens",
+  );
+  const outsiderAgain = await request(null, "/auth/login", "POST", {
+    email: outsider.user.email,
+    password: password + "x",
+  });
+  await request(outsiderAgain, "/auth/password", "POST", {
+    currentPassword: password + "x",
+    password,
+  });
+
+  await request(member, `/auth/tokens/${memberToken.id}`, "DELETE", undefined, 204);
+  check(
+    (await mcpPost(pat, { method: "tools/list" })).status === 401,
+    "Revoked tokens stop working at once",
+  );
+  }
+
   await request(owner, `/workspaces/${ws.id}/transfer`, "POST", {
     userId: admin.user.id,
     assignments: [{ projectId: project.id, role: "MEMBER" }],

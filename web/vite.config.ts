@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => {
         "/api": { target: apiTarget, changeOrigin: true },
         // Chat's socket.io connection, WebSocket upgrades included.
         "/socket.io": { target: apiTarget, changeOrigin: true, ws: true },
+        // MCP clients can use the app's own address in development.
+        "/mcp": { target: apiTarget, changeOrigin: true },
       },
       // Docker Desktop bind mounts do not deliver file events.
       watch: env.VITE_POLLING === "true" ? { usePolling: true } : undefined,

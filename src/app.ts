@@ -5,6 +5,7 @@ import { pinoHttp } from "pino-http";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { mcpRouter } from "./mcp/server.js";
 import { apiRouter } from "./routes.js";
 
 /** Browser origins allowed to call the API and open chat sockets. */
@@ -37,6 +38,9 @@ export const createApp = () => {
   });
 
   app.use("/api", apiRouter);
+  // MCP clients (Claude Code, Cursor, …) connect here with a personal API
+  // token; see src/mcp/server.ts.
+  app.use("/mcp", mcpRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

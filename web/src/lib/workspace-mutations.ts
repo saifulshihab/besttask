@@ -3,7 +3,7 @@ import { toastError, undoToast } from "./toast";
 import { api } from "./api";
 import { clearTokens } from "./auth";
 import { keys } from "./queries";
-import type { Me, Recovery, Role, Workspace } from "./types";
+import type { ApiToken, CreatedApiToken, Me, Recovery, Role, Workspace } from "./types";
 
 /** Owner-only workspace actions (W04–W07, U03–U06), plus own-account actions (C). */
 
@@ -131,6 +131,34 @@ export const useChangePassword = () =>
     // The API revokes every session, this one included.
     onSuccess: () => clearTokens(),
   });
+
+export const useCreateApiToken = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name: string; expiresInDays: 30 | 90 | 365 | null }) =>
+      api<CreatedApiToken>("/auth/tokens", { method: "POST", body: input }),
+    // The value is shown once by the caller and never cached.
+    onSuccess: ({ token: _token, ...created }) =>
+      qc.setQueryData<ApiToken[]>(keys.apiTokens, (list) => (list ? [created, ...list] : list)),
+  });
+};
+
+export const useRevokeApiToken = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/auth/tokens/${id}`, { method: "DELETE" }),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: keys.apiTokens });
+      const previous = qc.getQueryData<ApiToken[]>(keys.apiTokens);
+      qc.setQueryData<ApiToken[]>(keys.apiTokens, (list) => list?.filter((t) => t.id !== id));
+      return { previous };
+    },
+    onError: (error, _id, context) => {
+      qc.setQueryData(keys.apiTokens, context?.previous);
+      toastError(error, "Couldn’t revoke the token");
+    },
+  });
+};
 
 export const useDeleteAccount = () =>
   useMutation({

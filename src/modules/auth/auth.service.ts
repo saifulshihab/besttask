@@ -151,6 +151,8 @@ export const changePassword = async (
       data: { passwordHash: await hashPassword(password) },
     }),
     prisma.refreshToken.deleteMany({ where: { userId } }),
+    // A password change signs out everything, MCP clients included.
+    prisma.apiToken.deleteMany({ where: { userId } }),
   ]);
   realtime.dropUser(userId);
   return { changed: true };
@@ -165,6 +167,7 @@ export const deleteAccount = async (userId: string, password: string) => {
       throw badRequest("Transfer or delete owned workspaces first");
     await tx.membership.deleteMany({ where: { userId } });
     await tx.refreshToken.deleteMany({ where: { userId } });
+    await tx.apiToken.deleteMany({ where: { userId } });
     await tx.savedView.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { userId } });
     await tx.task.updateMany({

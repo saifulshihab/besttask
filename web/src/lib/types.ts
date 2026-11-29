@@ -32,6 +32,21 @@ export interface Me extends UserSummary {
   startPage: "board" | "list" | "activity";
 }
 
+/** A personal API token for MCP clients (C14). The value itself is shown once. */
+export interface ApiToken {
+  id: string;
+  name: string;
+  /** The token's visible start, such as `bt_pat_ab12`. */
+  prefix: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatedApiToken extends ApiToken {
+  token: string;
+}
+
 export interface AuthResponse {
   user: Me;
   tokens: { accessToken: string; refreshToken: string };
