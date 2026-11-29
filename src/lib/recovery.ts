@@ -1,4 +1,5 @@
 import { recordActivity } from "./activity.js";
+import { logger } from "./logger.js";
 import { prisma } from "./prisma.js";
 import { requireMembership } from "./rbac.js";
 import { projectScope } from "./scope.js";
@@ -101,6 +102,7 @@ export const scheduleDeletion = async (
     });
     return { recoveryId: record.id, expiresAt: record.expiresAt };
   });
+  schedulePurge(result.expiresAt);
   announce(entityType, workspaceId, projectId);
   return result;
 };
@@ -146,8 +148,67 @@ export const undo = async (actor: Actor, id: string) => {
   announce(r.entityType, r.workspaceId, r.projectId);
   return result;
 };
+/*
+ * Cleanup hard-deletes items whose Undo window has passed. Undo checks expiry
+ * itself, so cleanup only has to happen eventually. Rather than polling the
+ * database, it runs when the earliest pending deletion expires (a timer set by
+ * `scheduleDeletion`, and after each run for whatever is still pending), plus
+ * a slow backstop. Timers live in process memory, like realtime, which
+ * assumes one API instance; the startup run and backstop cover restarts.
+ */
+const PURGE_DELAY_MS = 250; // fire just after expiry, not on its edge
+const BACKSTOP_MS = 10 * 60_000;
+let purgeTimer: NodeJS.Timeout | undefined;
+let purgeDueAt = Infinity;
+let purging = false;
+let purgeAgain = false;
+
+const runPurge = async () => {
+  if (purging) {
+    purgeAgain = true;
+    return;
+  }
+  purging = true;
+  try {
+    await purgeExpired();
+    const next = await prisma.recovery.findFirst({
+      orderBy: { expiresAt: "asc" },
+      select: { expiresAt: true },
+    });
+    if (next) schedulePurge(next.expiresAt);
+  } catch (error) {
+    logger.error({ error }, "Recovery cleanup failed");
+  } finally {
+    purging = false;
+    if (purgeAgain) {
+      purgeAgain = false;
+      void runPurge();
+    }
+  }
+};
+
+/** Makes sure a cleanup runs once `expiresAt` has passed. */
+const schedulePurge = (expiresAt: Date) => {
+  const dueAt = expiresAt.getTime() + PURGE_DELAY_MS;
+  if (purgeTimer && purgeDueAt <= dueAt) return;
+  clearTimeout(purgeTimer);
+  purgeDueAt = dueAt;
+  purgeTimer = setTimeout(() => {
+    purgeTimer = undefined;
+    purgeDueAt = Infinity;
+    void runPurge();
+  }, Math.max(0, dueAt - Date.now()));
+  purgeTimer.unref();
+};
+
+/** Called once on server start: clears leftovers, then keeps the backstop. */
+export const startRecoveryCleanup = () => {
+  void runPurge();
+  setInterval(() => void runPurge(), BACKSTOP_MS).unref();
+};
+
 // Expiry is checked by Undo even if this cleanup worker has not run yet.
-export const purgeExpired = async () => {
+const purgeExpired = async () => {
   const records = await prisma.recovery.findMany({
     where: { expiresAt: { lte: new Date() } },
   });

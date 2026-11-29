@@ -4,6 +4,7 @@ import { env } from "./env.js";
 import { logger } from "./lib/logger.js";
 import { prisma, warmPool } from "./lib/prisma.js";
 import { attachRealtime, closeRealtime } from "./lib/realtime.js";
+import { startRecoveryCleanup } from "./lib/recovery.js";
 import { registerChatHandlers } from "./modules/chat/chat.socket.js";
 
 const app = createApp();
@@ -33,15 +34,5 @@ const shutdown = (signal: string) => {
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
-import { purgeExpired } from "./lib/recovery.js";
-let purging = false;
-const recoveryTimer = setInterval(() => {
-  if (purging) return;
-  purging = true;
-  void purgeExpired()
-    .catch((error) => logger.error({ error }, "Recovery cleanup failed"))
-    .finally(() => {
-      purging = false;
-    });
-}, 1000);
-recoveryTimer.unref();
+// Hard-deletes items once their Undo window passes; see lib/recovery.ts.
+startRecoveryCleanup();
