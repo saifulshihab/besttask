@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Page, PageHeader } from "@/components/page";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
@@ -16,12 +17,16 @@ import { cn } from "@/lib/cn";
 import { ROLE_LABELS, roleBadge } from "@/lib/design";
 import { plural } from "@/lib/format";
 import { meQuery, projectsQuery, workspaceMembersQuery, workspaceQuery } from "@/lib/queries";
-import type { WorkspaceMember } from "@/lib/types";
+import type { Role, WorkspaceMember } from "@/lib/types";
 import {
   useAddWorkspaceMember,
+  useManageMemberProjects,
   useRemoveWorkspaceMember,
   useSetMemberActive,
 } from "@/lib/workspace-mutations";
+
+type ProjectRole = Exclude<Role, "WORKSPACE_OWNER">;
+type MemberProjectRole = ProjectRole | "";
 
 export const Route = createFileRoute("/_app/w/$workspaceId/members")({
   validateSearch: z.object({ project: z.string().optional().catch(undefined) }),
@@ -44,8 +49,10 @@ function WorkspaceMembers() {
   const { data: projects } = useSuspenseQuery(projectsQuery(workspaceId));
   const { data: me } = useSuspenseQuery(meQuery);
   const setActive = useSetMemberActive(workspaceId);
+  const manageProjects = useManageMemberProjects(workspaceId);
   const remove = useRemoveWorkspaceMember(workspaceId);
   const [adding, setAdding] = useState(false);
+  const [managingProjects, setManagingProjects] = useState<WorkspaceMember | null>(null);
   const [removing, setRemoving] = useState<WorkspaceMember | null>(null);
 
   const owner = members.find((m) => m.role === "WORKSPACE_OWNER");
@@ -160,6 +167,9 @@ function WorkspaceMembers() {
                       <Ellipsis size={16} aria-hidden />
                     </MenuTrigger>
                     <MenuPopup align="end" className="w-[220px]">
+                      <MenuItem onClick={() => setManagingProjects(m)} disabled={!m.active}>
+                        Manage projects
+                      </MenuItem>
                       <MenuItem
                         onClick={() =>
                           setActive.mutate(
@@ -194,6 +204,25 @@ function WorkspaceMembers() {
         </section>
 
       {adding ? <AddUserDialog workspaceId={workspaceId} onClose={() => setAdding(false)} /> : null}
+      {managingProjects ? (
+        <ManageMemberProjectsDialog
+          member={managingProjects}
+          projects={activeProjects}
+          pending={manageProjects.isPending}
+          onClose={() => setManagingProjects(null)}
+          onSave={(assignments) =>
+            manageProjects.mutate(
+              { userId: managingProjects.userId, assignments },
+              {
+                onSuccess: () => {
+                  setManagingProjects(null);
+                  toast(`Updated projects for ${managingProjects.user.name}`);
+                },
+              },
+            )
+          }
+        />
+      ) : null}
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(open) => !open && setRemoving(null)}
@@ -239,6 +268,106 @@ function AddUserDialog({ workspaceId, onClose }: { workspaceId: string; onClose:
           </Button>
           <Button size="lg" variant="primary" type="submit" disabled={!email.trim() || add.isPending}>
             Add user
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}
+
+function ManageMemberProjectsDialog({
+  member,
+  projects,
+  pending,
+  onClose,
+  onSave,
+}: {
+  member: WorkspaceMember;
+  projects: { id: string; name: string; key: string; _count: { members: number }; seats: number }[];
+  pending: boolean;
+  onClose: () => void;
+  onSave: (assignments: { projectId: string; role: ProjectRole | null }[]) => void;
+}) {
+  const [roles, setRoles] = useState<Record<string, MemberProjectRole>>(() =>
+    Object.fromEntries(
+      projects.map((project) => {
+        const assignment = member.projects.find((p) => p.projectId === project.id);
+        return [project.id, assignment?.role === "ADMIN" ? "ADMIN" : assignment ? "MEMBER" : ""];
+      }),
+    ),
+  );
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSave(projects.map((project) => ({ projectId: project.id, role: roles[project.id] || null })));
+  };
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={`Manage projects for ${member.user.name}`}
+      width="max-w-[560px]"
+    >
+      <form onSubmit={submit} className="flex flex-col gap-3.5">
+        <p className="m-0 text-sm leading-normal text-muted">
+          Choose which active projects this member can access and set their role. Adding them uses a project seat;
+          removing them clears their task assignments in that project.
+        </p>
+        {projects.length ? (
+          <ul className="m-0 max-h-[min(50vh,420px)] list-none divide-y divide-line overflow-y-auto rounded-lg border border-line bg-canvas p-0">
+            {projects.map((project) => {
+              const role = roles[project.id] ?? "";
+              const isMember = role !== "";
+              const atCapacity = project._count.members >= project.seats;
+              const canJoin = isMember || !atCapacity;
+              return (
+                <li key={project.id} className="flex flex-wrap items-center gap-3 px-3.5 py-3">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                    <Checkbox
+                      checked={isMember}
+                      disabled={!canJoin || pending}
+                      onChange={(event) =>
+                        setRoles((current) => ({
+                          ...current,
+                          [project.id]: event.target.checked ? "MEMBER" : "",
+                        }))
+                      }
+                      aria-label={`Assign ${member.user.name} to ${project.name}`}
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium">{project.name}</span>
+                      <span className="text-xs text-muted">
+                        {project.key} · {isMember ? "Assigned" : atCapacity ? "No seats available" : "Not assigned"}
+                      </span>
+                    </span>
+                  </label>
+                  <Select
+                    value={role === "ADMIN" ? "ADMIN" : "MEMBER"}
+                    onValueChange={(next) => setRoles((current) => ({ ...current, [project.id]: next }))}
+                    disabled={!isMember || pending}
+                    className="w-auto min-w-[132px]"
+                    options={[
+                      { value: "MEMBER", label: "Member" },
+                      { value: "ADMIN", label: "Admin" },
+                    ]}
+                    aria-label={`Role for ${member.user.name} in ${project.name}`}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="m-0 rounded-lg border border-line bg-canvas p-4 text-sm text-muted">
+            There are no active projects in this workspace yet.
+          </p>
+        )}
+        <DialogFooter>
+          <Button size="lg" onClick={onClose} disabled={pending}>
+            Cancel
+          </Button>
+          <Button size="lg" variant="primary" type="submit" disabled={pending || projects.length === 0}>
+            Save projects
           </Button>
         </DialogFooter>
       </form>
