@@ -6,11 +6,13 @@ import {
   transferSchema,
   createWorkspaceSchema,
   memberParams,
+  manageMemberProjectsSchema,
   updateMemberSchema,
   updateWorkspaceSchema,
   workspaceIdParams,
 } from "./workspaces.schema.js";
 import * as workspaceService from "./workspaces.service.js";
+import { manageMemberProjects } from "./member-projects.service.js";
 
 export const workspacesController = {
   create: route(
@@ -59,6 +61,12 @@ export const workspacesController = {
         params.userId,
         body.active,
       ),
+  ),
+
+  manageMemberProjects: route(
+    { params: memberParams, body: manageMemberProjectsSchema },
+    ({ params, body, req }) =>
+      manageMemberProjects(actorOf(req), params.workspaceId, params.userId, body),
   ),
 
   transfer: route(

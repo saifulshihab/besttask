@@ -36,9 +36,22 @@ export const updateMemberSchema = z.object({
   active: z.boolean(),
 });
 
+/** Active project assignments to set or remove for a workspace member. */
+export const manageMemberProjectsSchema = z.object({
+  assignments: z
+    .array(
+      z.object({
+        projectId: z.uuid(),
+        role: z.enum([Role.ADMIN, Role.MEMBER]).nullable(),
+      }),
+    )
+    .max(100),
+});
+
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;
 export type AddMemberInput = z.infer<typeof addMemberSchema>;
+export type ManageMemberProjectsInput = z.infer<typeof manageMemberProjectsSchema>;
 
 export const transferSchema = z.object({
   userId: z.uuid(),

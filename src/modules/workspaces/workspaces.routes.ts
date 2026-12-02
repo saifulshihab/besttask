@@ -18,6 +18,10 @@ workspacesRouter.patch(
   "/:workspaceId/members/:userId",
   workspacesController.updateMemberRole,
 );
+workspacesRouter.patch(
+  "/:workspaceId/members/:userId/projects",
+  workspacesController.manageMemberProjects,
+);
 workspacesRouter.delete(
   "/:workspaceId/members/:userId",
   workspacesController.removeMember,
