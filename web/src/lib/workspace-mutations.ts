@@ -61,6 +61,25 @@ export const useSetMemberActive = (workspaceId: string) => {
   });
 };
 
+export const useManageMemberProjects = (workspaceId: string) => {
+  const refresh = useRefreshMembers(workspaceId);
+  return useMutation({
+    mutationFn: ({
+      userId,
+      assignments,
+    }: {
+      userId: string;
+      assignments: { projectId: string; role: Exclude<Role, "WORKSPACE_OWNER"> | null }[];
+    }) =>
+      api(`/workspaces/${workspaceId}/members/${userId}/projects`, {
+        method: "PATCH",
+        body: { assignments },
+      }),
+    onSuccess: refresh,
+    onError: (error) => toastError(error),
+  });
+};
+
 export const useRemoveWorkspaceMember = (workspaceId: string) => {
   const refresh = useRefreshMembers(workspaceId);
   return useMutation({
