@@ -73,10 +73,9 @@ const navItem =
 /** Replaces the app sidebar while a settings page is open (desktop). */
 export function SettingsSidebar({ backHref }: { backHref: string }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
-  const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const pages = useSettingsPages();
   const sections = [
-    { id: "workspace", title: workspace.name, pages: pages.filter((p) => p.section === "workspace") },
+    { id: "workspace", title: "Workspace", pages: pages.filter((p) => p.section === "workspace") },
     { id: "account", title: "Account", pages: pages.filter((p) => p.section === "account") },
   ].filter((s) => s.pages.length > 0);
 
