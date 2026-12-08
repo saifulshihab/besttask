@@ -46,7 +46,7 @@ export function ApiTokensSection({ className }: { className: string }) {
     <section className={className}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex flex-1 flex-col gap-1">
-          <h2 className="m-0 text-md font-semibold">API tokens</h2>
+          <h2 className="m-0 text-md font-semibold">Your tokens</h2>
           <p className="m-0 max-w-[560px] text-sm leading-normal text-muted">
             Connect AI assistants such as Claude Code or Cursor to BestTask over MCP. A token acts as you, with your
             access in every workspace: anything it does shows as done by you.

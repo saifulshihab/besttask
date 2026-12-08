@@ -13,7 +13,7 @@
 ### Added
 
 - MCP server: AI assistants such as Claude Code and Cursor can work in BestTask as you.
-  - **API tokens** in Account settings: create a personal token with a name and an expiry (30 days, 90 days, 1 year or never). It is shown once, together with a ready-to-paste Claude Code command and a JSON config for other clients. The list shows each token's start, when it was created and last used, and when it expires; Revoke stops it at once. Changing your password or deleting your account revokes all your tokens (C16).
+  - **API tokens** in Settings: create a personal token with a name and an expiry (30 days, 90 days, 1 year or never). It is shown once, together with a ready-to-paste Claude Code command and a JSON config for other clients. The list shows each token's start, when it was created and last used, and when it expires; Revoke stops it at once. Changing your password or deleting your account revokes all your tokens (C16).
   - **Tools**: list workspaces, projects, members, labels and tasks (filtered by status, priority, assignee, label, due date or text); read a task with its subtasks and comments; create, update and delete tasks and subtasks; add, edit and delete your comments; create and delete labels; read and mark notifications; read project and task activity. Tasks can be named by key (`WEB-12`) and projects by key (`WEB`) (C17).
   - The assistant has exactly your permissions in every workspace you belong to, and nothing more. What it does appears in Activity and notifies people as if you did it in the app. Deleted tasks and labels can be restored with `undo_delete` within the usual six seconds. Workspace and project administration and chat are not available over MCP (R13).
   - API: `POST /mcp` (Streamable HTTP, stateless, `Authorization: Bearer bt_pat_…`); `GET`, `POST /auth/tokens` and `DELETE /auth/tokens/:tokenId`, which take a session token. API tokens work only on `/mcp`, and session tokens don't work there.
@@ -54,6 +54,7 @@
 
 ### Changed
 
+- **Settings have their own area.** Workspace settings, workspace members, profile, account and API tokens open in a settings view whose side nav replaces the app sidebar, with **Back to app** returning to the page you left. Owners reach the workspace pages from the workspace switcher (Workspace settings, Members), so the sidebar's Workspace section is gone; everyone reaches their own pages from the account menu. API tokens moved out of Account settings to a page of their own. Phones show the same pages as tabs. URLs are unchanged, and ⌘K finds the settings pages by name.
 - Projects are chosen with a project switcher in the sidebar, below the workspace switcher, in place of the project list. It keeps you on the same page when you switch, shows archived projects disabled and has "+ New project" for the owner.
   - Archived projects are restored from a new Archived projects section in workspace settings (owner only).
   - Under it, the selected project's links: Tasks (the Board, List and Calendar tabs, which stay in the project header), My work, Activity, Members and, for the owner and project admins, Settings. Activity, Members and Settings are no longer header tabs, and the header's settings button is gone.
