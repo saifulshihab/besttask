@@ -15,11 +15,13 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppWWorkspaceIdRouteRouteImport } from './routes/_app/w/$workspaceId/route'
 import { Route as AppWWorkspaceIdIndexRouteImport } from './routes/_app/w/$workspaceId/index'
-import { Route as AppWWorkspaceIdAccountRouteImport } from './routes/_app/w/$workspaceId/account'
-import { Route as AppWWorkspaceIdMembersRouteImport } from './routes/_app/w/$workspaceId/members'
+import { Route as AppWWorkspaceIdSettingsRouteImport } from './routes/_app/w/$workspaceId/_settings'
 import { Route as AppWWorkspaceIdNotificationsRouteImport } from './routes/_app/w/$workspaceId/notifications'
-import { Route as AppWWorkspaceIdProfileRouteImport } from './routes/_app/w/$workspaceId/profile'
-import { Route as AppWWorkspaceIdSettingsRouteImport } from './routes/_app/w/$workspaceId/settings'
+import { Route as AppWWorkspaceIdSettingsAccountRouteImport } from './routes/_app/w/$workspaceId/_settings/account'
+import { Route as AppWWorkspaceIdSettingsApiTokensRouteImport } from './routes/_app/w/$workspaceId/_settings/api-tokens'
+import { Route as AppWWorkspaceIdSettingsMembersRouteImport } from './routes/_app/w/$workspaceId/_settings/members'
+import { Route as AppWWorkspaceIdSettingsProfileRouteImport } from './routes/_app/w/$workspaceId/_settings/profile'
+import { Route as AppWWorkspaceIdSettingsSettingsRouteImport } from './routes/_app/w/$workspaceId/_settings/settings'
 import { Route as AppWWorkspaceIdPProjectIdRouteRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/route'
 import { Route as AppWWorkspaceIdPProjectIdIndexRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/index'
 import { Route as AppWWorkspaceIdPProjectIdActivityRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/activity'
@@ -62,14 +64,8 @@ const AppWWorkspaceIdIndexRoute = AppWWorkspaceIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppWWorkspaceIdRouteRoute,
 } as any)
-const AppWWorkspaceIdAccountRoute = AppWWorkspaceIdAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
-  getParentRoute: () => AppWWorkspaceIdRouteRoute,
-} as any)
-const AppWWorkspaceIdMembersRoute = AppWWorkspaceIdMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
+const AppWWorkspaceIdSettingsRoute = AppWWorkspaceIdSettingsRouteImport.update({
+  id: '/_settings',
   getParentRoute: () => AppWWorkspaceIdRouteRoute,
 } as any)
 const AppWWorkspaceIdNotificationsRoute =
@@ -78,16 +74,36 @@ const AppWWorkspaceIdNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AppWWorkspaceIdRouteRoute,
   } as any)
-const AppWWorkspaceIdProfileRoute = AppWWorkspaceIdProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppWWorkspaceIdRouteRoute,
-} as any)
-const AppWWorkspaceIdSettingsRoute = AppWWorkspaceIdSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppWWorkspaceIdRouteRoute,
-} as any)
+const AppWWorkspaceIdSettingsAccountRoute =
+  AppWWorkspaceIdSettingsAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => AppWWorkspaceIdSettingsRoute,
+  } as any)
+const AppWWorkspaceIdSettingsApiTokensRoute =
+  AppWWorkspaceIdSettingsApiTokensRouteImport.update({
+    id: '/api-tokens',
+    path: '/api-tokens',
+    getParentRoute: () => AppWWorkspaceIdSettingsRoute,
+  } as any)
+const AppWWorkspaceIdSettingsMembersRoute =
+  AppWWorkspaceIdSettingsMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AppWWorkspaceIdSettingsRoute,
+  } as any)
+const AppWWorkspaceIdSettingsProfileRoute =
+  AppWWorkspaceIdSettingsProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AppWWorkspaceIdSettingsRoute,
+  } as any)
+const AppWWorkspaceIdSettingsSettingsRoute =
+  AppWWorkspaceIdSettingsSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AppWWorkspaceIdSettingsRoute,
+  } as any)
 const AppWWorkspaceIdPProjectIdRouteRoute =
   AppWWorkspaceIdPProjectIdRouteRouteImport.update({
     id: '/p/$projectId',
@@ -166,13 +182,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/w/$workspaceId': typeof AppWWorkspaceIdRouteRouteWithChildren
-  '/w/$workspaceId/account': typeof AppWWorkspaceIdAccountRoute
-  '/w/$workspaceId/members': typeof AppWWorkspaceIdMembersRoute
   '/w/$workspaceId/notifications': typeof AppWWorkspaceIdNotificationsRoute
-  '/w/$workspaceId/profile': typeof AppWWorkspaceIdProfileRoute
-  '/w/$workspaceId/settings': typeof AppWWorkspaceIdSettingsRoute
   '/w/$workspaceId/': typeof AppWWorkspaceIdIndexRoute
   '/w/$workspaceId/p/$projectId': typeof AppWWorkspaceIdPProjectIdRouteRouteWithChildren
+  '/w/$workspaceId/account': typeof AppWWorkspaceIdSettingsAccountRoute
+  '/w/$workspaceId/api-tokens': typeof AppWWorkspaceIdSettingsApiTokensRoute
+  '/w/$workspaceId/members': typeof AppWWorkspaceIdSettingsMembersRoute
+  '/w/$workspaceId/profile': typeof AppWWorkspaceIdSettingsProfileRoute
+  '/w/$workspaceId/settings': typeof AppWWorkspaceIdSettingsSettingsRoute
   '/w/$workspaceId/p/$projectId/chat': typeof AppWWorkspaceIdPProjectIdChatRouteRouteWithChildren
   '/w/$workspaceId/p/$projectId/activity': typeof AppWWorkspaceIdPProjectIdActivityRoute
   '/w/$workspaceId/p/$projectId/board': typeof AppWWorkspaceIdPProjectIdBoardRoute
@@ -189,12 +206,13 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/': typeof AppIndexRoute
-  '/w/$workspaceId/account': typeof AppWWorkspaceIdAccountRoute
-  '/w/$workspaceId/members': typeof AppWWorkspaceIdMembersRoute
-  '/w/$workspaceId/notifications': typeof AppWWorkspaceIdNotificationsRoute
-  '/w/$workspaceId/profile': typeof AppWWorkspaceIdProfileRoute
-  '/w/$workspaceId/settings': typeof AppWWorkspaceIdSettingsRoute
   '/w/$workspaceId': typeof AppWWorkspaceIdIndexRoute
+  '/w/$workspaceId/notifications': typeof AppWWorkspaceIdNotificationsRoute
+  '/w/$workspaceId/account': typeof AppWWorkspaceIdSettingsAccountRoute
+  '/w/$workspaceId/api-tokens': typeof AppWWorkspaceIdSettingsApiTokensRoute
+  '/w/$workspaceId/members': typeof AppWWorkspaceIdSettingsMembersRoute
+  '/w/$workspaceId/profile': typeof AppWWorkspaceIdSettingsProfileRoute
+  '/w/$workspaceId/settings': typeof AppWWorkspaceIdSettingsSettingsRoute
   '/w/$workspaceId/p/$projectId/activity': typeof AppWWorkspaceIdPProjectIdActivityRoute
   '/w/$workspaceId/p/$projectId/board': typeof AppWWorkspaceIdPProjectIdBoardRoute
   '/w/$workspaceId/p/$projectId/calendar': typeof AppWWorkspaceIdPProjectIdCalendarRoute
@@ -213,13 +231,15 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/_app/': typeof AppIndexRoute
   '/_app/w/$workspaceId': typeof AppWWorkspaceIdRouteRouteWithChildren
-  '/_app/w/$workspaceId/account': typeof AppWWorkspaceIdAccountRoute
-  '/_app/w/$workspaceId/members': typeof AppWWorkspaceIdMembersRoute
+  '/_app/w/$workspaceId/_settings': typeof AppWWorkspaceIdSettingsRouteWithChildren
   '/_app/w/$workspaceId/notifications': typeof AppWWorkspaceIdNotificationsRoute
-  '/_app/w/$workspaceId/profile': typeof AppWWorkspaceIdProfileRoute
-  '/_app/w/$workspaceId/settings': typeof AppWWorkspaceIdSettingsRoute
   '/_app/w/$workspaceId/': typeof AppWWorkspaceIdIndexRoute
   '/_app/w/$workspaceId/p/$projectId': typeof AppWWorkspaceIdPProjectIdRouteRouteWithChildren
+  '/_app/w/$workspaceId/_settings/account': typeof AppWWorkspaceIdSettingsAccountRoute
+  '/_app/w/$workspaceId/_settings/api-tokens': typeof AppWWorkspaceIdSettingsApiTokensRoute
+  '/_app/w/$workspaceId/_settings/members': typeof AppWWorkspaceIdSettingsMembersRoute
+  '/_app/w/$workspaceId/_settings/profile': typeof AppWWorkspaceIdSettingsProfileRoute
+  '/_app/w/$workspaceId/_settings/settings': typeof AppWWorkspaceIdSettingsSettingsRoute
   '/_app/w/$workspaceId/p/$projectId/chat': typeof AppWWorkspaceIdPProjectIdChatRouteRouteWithChildren
   '/_app/w/$workspaceId/p/$projectId/activity': typeof AppWWorkspaceIdPProjectIdActivityRoute
   '/_app/w/$workspaceId/p/$projectId/board': typeof AppWWorkspaceIdPProjectIdBoardRoute
@@ -239,13 +259,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/w/$workspaceId'
-    | '/w/$workspaceId/account'
-    | '/w/$workspaceId/members'
     | '/w/$workspaceId/notifications'
-    | '/w/$workspaceId/profile'
-    | '/w/$workspaceId/settings'
     | '/w/$workspaceId/'
     | '/w/$workspaceId/p/$projectId'
+    | '/w/$workspaceId/account'
+    | '/w/$workspaceId/api-tokens'
+    | '/w/$workspaceId/members'
+    | '/w/$workspaceId/profile'
+    | '/w/$workspaceId/settings'
     | '/w/$workspaceId/p/$projectId/chat'
     | '/w/$workspaceId/p/$projectId/activity'
     | '/w/$workspaceId/p/$projectId/board'
@@ -262,12 +283,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/'
-    | '/w/$workspaceId/account'
-    | '/w/$workspaceId/members'
+    | '/w/$workspaceId'
     | '/w/$workspaceId/notifications'
+    | '/w/$workspaceId/account'
+    | '/w/$workspaceId/api-tokens'
+    | '/w/$workspaceId/members'
     | '/w/$workspaceId/profile'
     | '/w/$workspaceId/settings'
-    | '/w/$workspaceId'
     | '/w/$workspaceId/p/$projectId/activity'
     | '/w/$workspaceId/p/$projectId/board'
     | '/w/$workspaceId/p/$projectId/calendar'
@@ -285,13 +307,15 @@ export interface FileRouteTypes {
     | '/register'
     | '/_app/'
     | '/_app/w/$workspaceId'
-    | '/_app/w/$workspaceId/account'
-    | '/_app/w/$workspaceId/members'
+    | '/_app/w/$workspaceId/_settings'
     | '/_app/w/$workspaceId/notifications'
-    | '/_app/w/$workspaceId/profile'
-    | '/_app/w/$workspaceId/settings'
     | '/_app/w/$workspaceId/'
     | '/_app/w/$workspaceId/p/$projectId'
+    | '/_app/w/$workspaceId/_settings/account'
+    | '/_app/w/$workspaceId/_settings/api-tokens'
+    | '/_app/w/$workspaceId/_settings/members'
+    | '/_app/w/$workspaceId/_settings/profile'
+    | '/_app/w/$workspaceId/_settings/settings'
     | '/_app/w/$workspaceId/p/$projectId/chat'
     | '/_app/w/$workspaceId/p/$projectId/activity'
     | '/_app/w/$workspaceId/p/$projectId/board'
@@ -355,18 +379,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdIndexRouteImport
       parentRoute: typeof AppWWorkspaceIdRouteRoute
     }
-    '/_app/w/$workspaceId/account': {
-      id: '/_app/w/$workspaceId/account'
-      path: '/account'
-      fullPath: '/w/$workspaceId/account'
-      preLoaderRoute: typeof AppWWorkspaceIdAccountRouteImport
-      parentRoute: typeof AppWWorkspaceIdRouteRoute
-    }
-    '/_app/w/$workspaceId/members': {
-      id: '/_app/w/$workspaceId/members'
-      path: '/members'
-      fullPath: '/w/$workspaceId/members'
-      preLoaderRoute: typeof AppWWorkspaceIdMembersRouteImport
+    '/_app/w/$workspaceId/_settings': {
+      id: '/_app/w/$workspaceId/_settings'
+      path: ''
+      fullPath: '/w/$workspaceId'
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsRouteImport
       parentRoute: typeof AppWWorkspaceIdRouteRoute
     }
     '/_app/w/$workspaceId/notifications': {
@@ -376,19 +393,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdNotificationsRouteImport
       parentRoute: typeof AppWWorkspaceIdRouteRoute
     }
-    '/_app/w/$workspaceId/profile': {
-      id: '/_app/w/$workspaceId/profile'
+    '/_app/w/$workspaceId/_settings/account': {
+      id: '/_app/w/$workspaceId/_settings/account'
+      path: '/account'
+      fullPath: '/w/$workspaceId/account'
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsAccountRouteImport
+      parentRoute: typeof AppWWorkspaceIdSettingsRoute
+    }
+    '/_app/w/$workspaceId/_settings/api-tokens': {
+      id: '/_app/w/$workspaceId/_settings/api-tokens'
+      path: '/api-tokens'
+      fullPath: '/w/$workspaceId/api-tokens'
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsApiTokensRouteImport
+      parentRoute: typeof AppWWorkspaceIdSettingsRoute
+    }
+    '/_app/w/$workspaceId/_settings/members': {
+      id: '/_app/w/$workspaceId/_settings/members'
+      path: '/members'
+      fullPath: '/w/$workspaceId/members'
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsMembersRouteImport
+      parentRoute: typeof AppWWorkspaceIdSettingsRoute
+    }
+    '/_app/w/$workspaceId/_settings/profile': {
+      id: '/_app/w/$workspaceId/_settings/profile'
       path: '/profile'
       fullPath: '/w/$workspaceId/profile'
-      preLoaderRoute: typeof AppWWorkspaceIdProfileRouteImport
-      parentRoute: typeof AppWWorkspaceIdRouteRoute
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsProfileRouteImport
+      parentRoute: typeof AppWWorkspaceIdSettingsRoute
     }
-    '/_app/w/$workspaceId/settings': {
-      id: '/_app/w/$workspaceId/settings'
+    '/_app/w/$workspaceId/_settings/settings': {
+      id: '/_app/w/$workspaceId/_settings/settings'
       path: '/settings'
       fullPath: '/w/$workspaceId/settings'
-      preLoaderRoute: typeof AppWWorkspaceIdSettingsRouteImport
-      parentRoute: typeof AppWWorkspaceIdRouteRoute
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsSettingsRouteImport
+      parentRoute: typeof AppWWorkspaceIdSettingsRoute
     }
     '/_app/w/$workspaceId/p/$projectId': {
       id: '/_app/w/$workspaceId/p/$projectId'
@@ -477,6 +515,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppWWorkspaceIdSettingsRouteChildren {
+  AppWWorkspaceIdSettingsAccountRoute: typeof AppWWorkspaceIdSettingsAccountRoute
+  AppWWorkspaceIdSettingsApiTokensRoute: typeof AppWWorkspaceIdSettingsApiTokensRoute
+  AppWWorkspaceIdSettingsMembersRoute: typeof AppWWorkspaceIdSettingsMembersRoute
+  AppWWorkspaceIdSettingsProfileRoute: typeof AppWWorkspaceIdSettingsProfileRoute
+  AppWWorkspaceIdSettingsSettingsRoute: typeof AppWWorkspaceIdSettingsSettingsRoute
+}
+
+const AppWWorkspaceIdSettingsRouteChildren: AppWWorkspaceIdSettingsRouteChildren =
+  {
+    AppWWorkspaceIdSettingsAccountRoute: AppWWorkspaceIdSettingsAccountRoute,
+    AppWWorkspaceIdSettingsApiTokensRoute:
+      AppWWorkspaceIdSettingsApiTokensRoute,
+    AppWWorkspaceIdSettingsMembersRoute: AppWWorkspaceIdSettingsMembersRoute,
+    AppWWorkspaceIdSettingsProfileRoute: AppWWorkspaceIdSettingsProfileRoute,
+    AppWWorkspaceIdSettingsSettingsRoute: AppWWorkspaceIdSettingsSettingsRoute,
+  }
+
+const AppWWorkspaceIdSettingsRouteWithChildren =
+  AppWWorkspaceIdSettingsRoute._addFileChildren(
+    AppWWorkspaceIdSettingsRouteChildren,
+  )
+
 interface AppWWorkspaceIdPProjectIdChatRouteRouteChildren {
   AppWWorkspaceIdPProjectIdChatConversationIdRoute: typeof AppWWorkspaceIdPProjectIdChatConversationIdRoute
   AppWWorkspaceIdPProjectIdChatIndexRoute: typeof AppWWorkspaceIdPProjectIdChatIndexRoute
@@ -531,21 +592,15 @@ const AppWWorkspaceIdPProjectIdRouteRouteWithChildren =
   )
 
 interface AppWWorkspaceIdRouteRouteChildren {
-  AppWWorkspaceIdAccountRoute: typeof AppWWorkspaceIdAccountRoute
-  AppWWorkspaceIdMembersRoute: typeof AppWWorkspaceIdMembersRoute
+  AppWWorkspaceIdSettingsRoute: typeof AppWWorkspaceIdSettingsRouteWithChildren
   AppWWorkspaceIdNotificationsRoute: typeof AppWWorkspaceIdNotificationsRoute
-  AppWWorkspaceIdProfileRoute: typeof AppWWorkspaceIdProfileRoute
-  AppWWorkspaceIdSettingsRoute: typeof AppWWorkspaceIdSettingsRoute
   AppWWorkspaceIdIndexRoute: typeof AppWWorkspaceIdIndexRoute
   AppWWorkspaceIdPProjectIdRouteRoute: typeof AppWWorkspaceIdPProjectIdRouteRouteWithChildren
 }
 
 const AppWWorkspaceIdRouteRouteChildren: AppWWorkspaceIdRouteRouteChildren = {
-  AppWWorkspaceIdAccountRoute: AppWWorkspaceIdAccountRoute,
-  AppWWorkspaceIdMembersRoute: AppWWorkspaceIdMembersRoute,
+  AppWWorkspaceIdSettingsRoute: AppWWorkspaceIdSettingsRouteWithChildren,
   AppWWorkspaceIdNotificationsRoute: AppWWorkspaceIdNotificationsRoute,
-  AppWWorkspaceIdProfileRoute: AppWWorkspaceIdProfileRoute,
-  AppWWorkspaceIdSettingsRoute: AppWWorkspaceIdSettingsRoute,
   AppWWorkspaceIdIndexRoute: AppWWorkspaceIdIndexRoute,
   AppWWorkspaceIdPProjectIdRouteRoute:
     AppWWorkspaceIdPProjectIdRouteRouteWithChildren,
