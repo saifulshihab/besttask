@@ -165,7 +165,7 @@ All allowed task actions below apply to accessible, active projects. Admins/memb
 | ID | Feature | WORKSPACE_OWNER | ADMIN | MEMBER | Notes / review decision |
 | --- | --- | :---: | :---: | :---: | --- |
 | V01 | Search tasks in the active project | ✅ | ✅ | ✅ | Matches title, description, and task key. |
-| V02 | Use search / jump to tasks and pages of the selected project | ✅ | ✅ | ✅ | Covers only the project selected in the sidebar: its tasks (as V01) and its pages, with Settings only for those allowed under S01. Other projects are reached through the project switcher. It also finds the settings pages the user can open by name (workspace pages for the owner only, as U01 and W03). |
+| V02 | Use search / jump to tasks and pages of the selected project | ✅ | ✅ | ✅ | Covers only the project selected in the sidebar: its tasks (as V01) and its pages, with Settings only for those allowed under S01. Other projects are reached through the project switcher. |
 | V03 | Filter by status, priority, assignee, and labels | ✅ | ✅ | ✅ | Includes assigned-to-me and unassigned. |
 | V04 | Sort by priority, newest, due date, or title | ✅ | ✅ | ✅ | Applies to board/list presentation. |
 | V05 | Save a named filtered view | ✅ | ✅ | ✅ | Personal views only, persisted per user and project. |

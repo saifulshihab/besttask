@@ -175,7 +175,7 @@ The API serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp`
 (Streamable HTTP, stateless) next to `/api`. In development the web app proxies
 it, so `http://localhost:3100/mcp` works as well as `http://localhost:4000/mcp`.
 
-1. In the app, open **Settings → API tokens → New token** (account menu → API tokens), and copy the
+1. In the app, open **Account settings → API tokens → New token**, and copy the
    token (`bt_pat_…`); it is shown once.
 2. Add the server to your client. Claude Code:
 

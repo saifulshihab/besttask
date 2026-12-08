@@ -21,7 +21,7 @@ import {
   useTransferOwnership,
 } from "@/lib/workspace-mutations";
 
-export const Route = createFileRoute("/_app/w/$workspaceId/_settings/settings")({
+export const Route = createFileRoute("/_app/w/$workspaceId/settings")({
   loader: async ({ context: { queryClient }, params }) => {
     const workspace = await queryClient.ensureQueryData(workspaceQuery(params.workspaceId));
     // Workspace settings are owner-only (W03).
