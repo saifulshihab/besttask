@@ -27,6 +27,7 @@ import { meQuery } from "@/lib/queries";
 import { todayString } from "@/lib/task-filters";
 import { useDeleteTask, useUpdateTask } from "@/lib/task-mutations";
 import type { ProjectDetail, Task, TaskStatus } from "@/lib/types";
+import { taskPath } from "@/lib/task-layout";
 import { StatusDot } from "./task-badges";
 import { TaskCard, TaskCardPreview, type CardActions, type SubtaskProgress } from "./task-card";
 
@@ -240,6 +241,7 @@ export function TaskBoard({
                   selected={task.id === selectedId}
                   draggable={editable}
                   sortable={manual}
+                  href={taskPath(workspaceId, project.id, task.key)}
                   onOpen={() => onOpen(task.id)}
                   onMoveBy={(step) => {
                     const next = columns[columns.indexOf(task.status) + step];

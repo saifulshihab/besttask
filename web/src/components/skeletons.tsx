@@ -306,6 +306,17 @@ export function TaskPanelSkeleton() {
   );
 }
 
+/** A task's own page: the panel's content in a centered column. */
+export function TaskPageSkeleton() {
+  return (
+    <div className="flex flex-1 justify-center">
+      <div className="flex w-full max-w-[880px] flex-col">
+        <TaskPanelSkeleton />
+      </div>
+    </div>
+  );
+}
+
 /** The task panel's activity and comments. */
 export function TimelineRows({ rows = 3 }: { rows?: number }) {
   return (

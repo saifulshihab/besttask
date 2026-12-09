@@ -35,6 +35,8 @@ function ProjectLayout() {
   const onBoard = useRouterState({ select: (s) => s.location.pathname.endsWith("/board") });
   // Chat fills the window with its own header and columns.
   const onChat = useRouterState({ select: (s) => s.location.pathname.includes(`/p/${projectId}/chat`) });
+  // A task's own page has its own header, and is the task: no panel over it.
+  const onTaskPage = useRouterState({ select: (s) => s.location.pathname.includes(`/p/${projectId}/t/`) });
   // On phones the board is the prototype's mobile app; other tabs stay pages.
   // Members' photos for cards, rows, comments and activity in this project.
   const people = useMemo(() => (members.data ?? []).map((p) => p.user), [members.data]);
@@ -46,9 +48,9 @@ function ProjectLayout() {
     );
   return (
     <AvatarDirectory people={people}>
-      {onChat ? null : <ProjectHeader />}
+      {onChat || onTaskPage ? null : <ProjectHeader />}
       <Outlet />
-      {taskId ? (
+      {taskId && !onTaskPage ? (
         <TaskPanel
           workspaceId={workspaceId}
           project={project}
