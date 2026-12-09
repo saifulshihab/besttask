@@ -9,7 +9,6 @@ import {
   MessageSquare,
   Search,
   Settings,
-  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -329,8 +328,7 @@ function WorkspaceMenu({ onCreateWorkspace }: { onCreateWorkspace: () => void })
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const navigate = useNavigate();
-  const isOwner = workspace.role === "WORKSPACE_OWNER";
-  const roleText = isOwner ? "Owner" : "Member";
+  const roleText = workspace.role === "WORKSPACE_OWNER" ? "Owner" : "Member";
 
   return (
     <MenuRoot>
@@ -351,21 +349,6 @@ function WorkspaceMenu({ onCreateWorkspace }: { onCreateWorkspace: () => void })
         <ChevronsUpDown size={16} className="text-muted" aria-hidden />
       </MenuTrigger>
       <MenuPopup matchTrigger>
-        {/* The workspace's own pages are owner-only (U01, W03). */}
-        {isOwner ? (
-          <>
-            <MenuLabel>{workspace.name}</MenuLabel>
-            <MenuItem render={<Link to="/w/$workspaceId/settings" params={{ workspaceId }} />}>
-              <SlidersHorizontal size={15} className="text-muted" aria-hidden />
-              Workspace settings
-            </MenuItem>
-            <MenuItem render={<Link to="/w/$workspaceId/members" params={{ workspaceId }} />}>
-              <Users size={15} className="text-muted" aria-hidden />
-              Members
-            </MenuItem>
-            <MenuSeparator />
-          </>
-        ) : null}
         <MenuLabel>Workspaces</MenuLabel>
         {workspaces.map((w) => (
           <MenuItem
@@ -389,6 +372,7 @@ function WorkspaceMenu({ onCreateWorkspace }: { onCreateWorkspace: () => void })
 function AccountMenu({ roleLabel }: { roleLabel: string }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
   const { data: me } = useSuspenseQuery(meQuery);
+  const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   return (
     <MenuRoot>
       <MenuTrigger
@@ -409,6 +393,16 @@ function AccountMenu({ roleLabel }: { roleLabel: string }) {
           Account settings
         </MenuItem>
         <MenuItem render={<Link to="/w/$workspaceId/api-tokens" params={{ workspaceId }} />}>API tokens</MenuItem>
+        {/* Workspace settings and members are owner-only (U01, W03); the
+            settings nav links on to Members. */}
+        {workspace.role === "WORKSPACE_OWNER" ? (
+          <>
+            <MenuSeparator />
+            <MenuItem render={<Link to="/w/$workspaceId/settings" params={{ workspaceId }} />}>
+              Workspace settings
+            </MenuItem>
+          </>
+        ) : null}
         <MenuSeparator />
         {/* The session listener in main.tsx redirects to /login once tokens clear. */}
         <MenuItem tone="danger" onClick={() => void signOut()}>
