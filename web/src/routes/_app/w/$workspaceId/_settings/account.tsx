@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { ApiTokensSection } from "@/components/account/api-tokens";
 import { Page, PageHeader } from "@/components/page";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,7 @@ import { meQuery } from "@/lib/queries";
 import type { Me } from "@/lib/types";
 import { useChangeEmail, useChangePassword, useDeleteAccount, useUpdateProfile } from "@/lib/workspace-mutations";
 
-export const Route = createFileRoute("/_app/w/$workspaceId/account")({
+export const Route = createFileRoute("/_app/w/$workspaceId/_settings/account")({
   component: AccountSettings,
 });
 
@@ -96,8 +95,6 @@ function AccountSettings() {
             </Button>
           </div>
         </section>
-
-        <ApiTokensSection className={card} />
 
         <section className="flex flex-col items-start gap-2 rounded-xl border border-danger-line p-[18px]">
           <h2 className="m-0 text-base font-semibold text-danger-ink">Delete account</h2>

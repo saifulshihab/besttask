@@ -28,7 +28,7 @@ import {
 type ProjectRole = Exclude<Role, "WORKSPACE_OWNER">;
 type MemberProjectRole = ProjectRole | "";
 
-export const Route = createFileRoute("/_app/w/$workspaceId/members")({
+export const Route = createFileRoute("/_app/w/$workspaceId/_settings/members")({
   validateSearch: z.object({ project: z.string().optional().catch(undefined) }),
   loader: async ({ context: { queryClient }, params }) => {
     const workspace = await queryClient.ensureQueryData(workspaceQuery(params.workspaceId));

@@ -8,6 +8,7 @@ import { projectTasksQuery, workspaceQuery } from "@/lib/queries";
 import { useSelectedProject } from "@/lib/selected-project";
 import { useOpener } from "@/lib/use-opener";
 import type { ProjectTab } from "./project-tabs";
+import { useSettingsPages } from "./settings-nav";
 
 interface Item {
   id: string;
@@ -50,14 +51,28 @@ export function SearchPalette({
   const needle = useDeferredValue(text.trim().toLowerCase());
   // The board's own list: usually cached already, and searched locally.
   const tasks = useQuery({ ...projectTasksQuery(project?.id ?? ""), enabled: open && !!project });
+  const settingsPages = useSettingsPages();
 
   const items = useMemo<Item[]>(() => {
-    if (!project) return [];
     const close = (go: () => void) => () => {
       onOpenChange(false);
       setText("");
       go();
     };
+    // Settings pages are found by name only, so they don't crowd the list.
+    const settings: Item[] = needle
+      ? settingsPages
+          .map((p) => ({ ...p, name: p.section === "workspace" ? `Workspace ${p.label.toLowerCase()}` : p.label }))
+          .filter((p) => `${p.name} settings`.toLowerCase().includes(needle))
+          .map((p) => ({
+            id: `settings-${p.to}`,
+            kind: "Settings",
+            label: p.name,
+            hint: p.section === "workspace" ? workspace.name : "Your account",
+            run: close(() => navigate({ to: p.to, params: { workspaceId } })),
+          }))
+      : [];
+    if (!project) return settings;
     const params = { workspaceId, projectId: project.id };
     const manage = workspace.role === "WORKSPACE_OWNER" || project.role !== "MEMBER";
     const pages: Item[] = PAGES.filter((p) => !p.manage || manage)
@@ -86,8 +101,8 @@ export function SearchPalette({
             ),
           }))
       : [];
-    return [...found, ...pages];
-  }, [project, workspace.role, workspaceId, navigate, onOpenChange, needle, tasks.data]);
+    return [...found, ...pages, ...settings];
+  }, [project, workspace.role, workspace.name, workspaceId, navigate, onOpenChange, needle, tasks.data, settingsPages]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -151,7 +166,7 @@ export function SearchPalette({
             ))}
             {items.length === 0 ? (
               <p className="m-0 p-4 text-sm text-muted">
-                {project ? (tasks.isPending && needle ? "Searching…" : "No matches.") : "No project selected."}
+                {project ? (tasks.isPending && needle ? "Searching…" : "No matches.") : needle ? "No matches." : "Type to find a settings page."}
               </p>
             ) : null}
           </div>

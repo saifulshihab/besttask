@@ -753,6 +753,9 @@ function MobileMore({
         <Link to="/w/$workspaceId/account" params={{ workspaceId }} className={link}>
           Account settings
         </Link>
+        <Link to="/w/$workspaceId/api-tokens" params={{ workspaceId }} className={link}>
+          API tokens
+        </Link>
       </nav>
       {workspaces.length > 1 ? (
         <nav aria-label="Workspaces" className="overflow-hidden rounded-xl border border-line bg-canvas">

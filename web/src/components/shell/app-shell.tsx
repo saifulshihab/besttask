@@ -6,6 +6,7 @@ import { useCreateProject, useCreateWorkspace } from "@/lib/mutations";
 import { useIsMobile } from "@/lib/use-mobile";
 import { NameDialog } from "./name-dialog";
 import { SearchPalette } from "./search-palette";
+import { BackToApp, SettingsSidebar, useInSettings } from "./settings-nav";
 import { Sidebar } from "./sidebar";
 
 type Modal = "workspace" | "project" | "search" | null;
@@ -38,6 +39,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const mobile = useIsMobile();
   const onBoard = useRouterState({ select: (s) => s.location.pathname.endsWith("/board") });
+  const inSettings = useInSettings();
+  // The page on screen: matches (and so `inSettings`) follow the resolved
+  // location, not the one still loading.
+  const here = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).href });
+  // Where "Back to app" returns: the last page outside settings in this
+  // workspace, else its start page.
+  const [lastAppPage, setLastAppPage] = useState<{ workspaceId: string; href: string } | null>(null);
+  if (!inSettings && (lastAppPage?.href !== here || lastAppPage.workspaceId !== workspaceId))
+    setLastAppPage({ workspaceId, href: here });
+  // Slide the sidebars only when switching between them, not on first load.
+  const [shownSettings, setShownSettings] = useState(inSettings);
+  const [swapped, setSwapped] = useState(false);
+  if (shownSettings !== inSettings) {
+    setShownSettings(inSettings);
+    setSwapped(true);
+  }
+  const backHref = lastAppPage?.workspaceId === workspaceId ? lastAppPage.href : `/w/${workspaceId}`;
 
   return (
     <div className="flex min-h-svh bg-canvas text-ink">
@@ -52,8 +70,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      {mobile ? null : (
+      {mobile ? null : inSettings ? (
+        <SettingsSidebar backHref={backHref} animate={swapped} />
+      ) : (
         <Sidebar
+          animate={swapped}
           onCreateWorkspace={() => setModal("workspace")}
           onCreateProject={() => setModal("project")}
           onOpenSearch={() => setModal("search")}
@@ -61,7 +82,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
         {/* Phones have no sidebar: pages other than the board get a way back. */}
-        {mobile && !onBoard ? (
+        {mobile && inSettings ? (
+          <div className="flex h-12 items-center border-b border-line px-2">
+            <BackToApp
+              href={backHref}
+              className="flex h-10 items-center gap-1 rounded-md px-2 text-base font-medium text-accent-hover no-underline"
+            >
+              <ChevronLeft size={18} aria-hidden />
+              Back to app
+            </BackToApp>
+          </div>
+        ) : mobile && !onBoard ? (
           <div className="flex h-12 items-center border-b border-line px-2">
             <Link
               to="/w/$workspaceId"
