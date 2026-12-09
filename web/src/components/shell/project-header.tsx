@@ -75,15 +75,21 @@ export function ProjectHeader() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center -space-x-1.5">
+          {/* Each avatar overlaps the one before by its own margin, not
+              space-x: the "+n" popover inserts focus guards beside its
+              button, which would otherwise change which child is last and
+              shift the whole row. */}
+          <div className="flex items-center">
             {peoplePending
-              ? [0, 1, 2].map((i) => <Skeleton key={i} className="size-7 rounded-full ring-2 ring-canvas" />)
+              ? [0, 1, 2].map((i) => (
+                  <Skeleton key={i} className={cn("size-7 rounded-full ring-2 ring-canvas", i > 0 && "-ml-1.5")} />
+                ))
               : null}
-            {shown.map((person) => (
+            {shown.map((person, i) => (
               <Avatar
                 key={person.userId}
                 user={person.user}
-                className="ring-2 ring-canvas"
+                className={cn("ring-2 ring-canvas", i > 0 && "-ml-1.5")}
                 tooltip
               />
             ))}
@@ -138,7 +144,7 @@ function MembersPopover({
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={`${extra} more member${extra === 1 ? "" : "s"}: show all ${people.length}`}
-        className="flex size-7 items-center justify-center rounded-full border-0 bg-menu-hover p-0 text-2xs font-semibold text-ink-2 ring-2 ring-canvas hover:bg-hover hover:text-ink data-[popup-open]:bg-accent-soft data-[popup-open]:text-accent-ink"
+        className="-ml-1.5 flex size-7 items-center justify-center rounded-full border-0 bg-menu-hover p-0 text-2xs font-semibold text-ink-2 ring-2 ring-canvas hover:bg-hover hover:text-ink data-[popup-open]:bg-accent-soft data-[popup-open]:text-accent-ink"
       >
         +{extra}
       </Popover.Trigger>
