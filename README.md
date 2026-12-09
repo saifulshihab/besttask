@@ -94,6 +94,8 @@ docker compose exec web npm run typecheck
 docker compose exec api npm run db:migrate
 docker compose logs -f api
 docker compose logs -f web
+npm run shell:api   # bash inside the api container (same as docker compose exec api bash)
+npm run shell:web   # bash inside the web container
 ```
 
 ### Database connections and migrations

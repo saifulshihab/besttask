@@ -17,6 +17,8 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
+    "shell:api": "docker compose exec api bash",
+    "shell:web": "docker compose exec web bash",
     "test:integration": "node tests/integration.mjs"
   },
   "dependencies": {

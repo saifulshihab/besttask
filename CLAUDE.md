@@ -11,6 +11,7 @@ Development runs in Docker Compose against the hosted Prisma Postgres database c
 ```bash
 docker compose up -d                       # API (tsx watch) + web (Vite dev server)
 docker compose exec api npm run db:migrate # apply committed migrations
+npm run shell:api                          # bash in the api container (shell:web for web)
 
 # API (repo root)
 npm run typecheck && npm run lint && npm run build
