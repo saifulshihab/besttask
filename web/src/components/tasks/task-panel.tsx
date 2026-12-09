@@ -75,6 +75,10 @@ export function TaskPanel({
   onClose: () => void;
 }) {
   const [full, setFull] = useState(false);
+  // Closing slides the panel out first; the URL loses `?task=` (onClose) once
+  // that has finished, which unmounts it.
+  const [open, setOpen] = useState(true);
+  const close = () => setOpen(false);
   const tasks = useQuery(projectTasksQuery(project.id));
   const cached = tasks.data?.find((t) => t.id === taskId);
   // Links can point at a task the list has not loaded (or that was deleted).
@@ -82,14 +86,20 @@ export function TaskPanel({
   const task = cached ?? single.data;
 
   return (
-    <BaseDialog.Root open onOpenChange={(open) => !open && onClose()}>
+    <BaseDialog.Root
+      open={open}
+      onOpenChange={(next) => !next && close()}
+      onOpenChangeComplete={(next) => !next && onClose()}
+    >
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="fixed inset-0 z-30 bg-backdrop-soft transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <BaseDialog.Backdrop className="fixed inset-0 z-30 bg-backdrop-soft transition-opacity duration-200 data-[ending-style]:opacity-0 motion-safe:animate-fade-in motion-reduce:transition-none" />
         <BaseDialog.Popup
           aria-label={task ? `Task ${task.key}` : "Task"}
           className={cn(
             "fixed top-0 right-0 bottom-0 z-30 flex max-w-full flex-col border-l border-raised-edge bg-raised shadow-[-12px_0_32px_rgba(28,25,23,0.18)] outline-none",
-            "transition-transform duration-200 data-[ending-style]:translate-x-8 data-[starting-style]:translate-x-8",
+            // Slides in from the right edge when it opens and back out when
+            // it closes; appears and disappears in place with reduced motion.
+            "transition-transform duration-200 ease-in data-[ending-style]:translate-x-full motion-safe:animate-drawer-in motion-reduce:transition-none",
             full ? "w-full" : "w-[620px]",
           )}
         >
@@ -102,13 +112,13 @@ export function TaskPanel({
               allTasks={tasks.data ?? []}
               full={full}
               onToggleFull={() => setFull((f) => !f)}
-              onClose={onClose}
+              onClose={close}
             />
           ) : (
             single.isError ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                 <BaseDialog.Title className="m-0 text-lg font-bold">This task is no longer available</BaseDialog.Title>
-                <Button onClick={onClose}>Close</Button>
+                <Button onClick={close}>Close</Button>
               </div>
             ) : (
               <>
