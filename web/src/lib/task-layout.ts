@@ -1,29 +1,12 @@
+import type { Me } from "./types";
+
 /**
- * How a task opens over the board, list or calendar: docked at the side or
- * centered over the dimmed page. The last choice is remembered on this device
- * and used for every task opened afterwards. `page` is the task's own page
- * (`/t/<key>`), reached by link, not a choice stored here.
+ * How a task's details show: in the panel over the board, list or calendar,
+ * docked at the side or centered over the dimmed page (the account's
+ * `taskLayout`, set in Account settings or by the panel's own button), or as
+ * the task's own page (`/t/<key>`), reached by link.
  */
-export type TaskLayout = "side" | "center" | "page";
-
-const KEY = "bt_task_layout";
-
-export const readTaskLayout = (): Exclude<TaskLayout, "page"> => {
-  try {
-    return localStorage.getItem(KEY) === "center" ? "center" : "side";
-  } catch {
-    // Storage blocked (private mode, policy): the side panel, as before.
-    return "side";
-  }
-};
-
-export const saveTaskLayout = (layout: Exclude<TaskLayout, "page">) => {
-  try {
-    localStorage.setItem(KEY, layout);
-  } catch {
-    // Not remembered; the layout still changes for this task.
-  }
-};
+export type TaskLayout = Me["taskLayout"] | "page";
 
 /** The task's own page. Keys read better in a URL than ids, and both resolve. */
 export const taskPath = (workspaceId: string, projectId: string, key: string) =>

@@ -56,7 +56,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { MarkdownView, preloadMarkdown } from "@/components/ui/markdown-view";
 import { Tooltip } from "@/components/ui/tooltip";
-import { opensElsewhere, readTaskLayout, saveTaskLayout, taskPath, type TaskLayout } from "@/lib/task-layout";
+import { opensElsewhere, taskPath, type TaskLayout } from "@/lib/task-layout";
+import { useUpdateProfile } from "@/lib/workspace-mutations";
 import { TaskPanelSkeleton, TimelineRows } from "@/components/skeletons";
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -70,8 +71,8 @@ const SAVED_FOR_MS = 60_000;
 
 /**
  * Task detail panel (prototype "Task detail"). Opens over the board, list or
- * calendar from `?task=`, docked at the side or centered (the last choice is
- * remembered, `lib/task-layout.ts`); every field saves as soon as it changes.
+ * calendar from `?task=`, docked at the side or centered (the account's
+ * preference, `lib/task-layout.ts`); every field saves as soon as it changes.
  * The same details fill the task's own page (`TaskDetails`, route `t/$taskKey`).
  */
 export function TaskPanel({
@@ -85,11 +86,12 @@ export function TaskPanel({
   taskId: string;
   onClose: () => void;
 }) {
-  const [layout, setLayout] = useState(readTaskLayout);
-  const changeLayout = (next: Exclude<TaskLayout, "page">) => {
-    setLayout(next);
-    saveTaskLayout(next);
-  };
+  // The account's choice, so it follows the person to every device; the
+  // panel's own button changes it (optimistically) for every later task too.
+  const { data: me } = useSuspenseQuery(meQuery);
+  const updateProfile = useUpdateProfile();
+  const layout = me.taskLayout === "center" ? "center" : "side";
+  const changeLayout = (taskLayout: Exclude<TaskLayout, "page">) => updateProfile.mutate({ taskLayout });
   // Closing slides the panel out first; the URL loses `?task=` (onClose) once
   // that has finished, which unmounts it.
   const [open, setOpen] = useState(true);

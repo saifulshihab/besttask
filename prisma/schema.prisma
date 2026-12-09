@@ -51,6 +51,8 @@ model User {
   timezone     String   @default("Asia/Dhaka")
   theme        String   @default("system")
   startPage    String   @default("board")
+  /// How a task opens over the board, list or calendar: "side" or "center".
+  taskLayout   String   @default("side")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
