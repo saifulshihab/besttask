@@ -3,7 +3,7 @@ import type { Me } from "./types";
 /**
  * How a task's details show: in the panel over the board, list or calendar,
  * docked at the side or centered over the dimmed page (the account's
- * `taskLayout`, set in Account settings or by the panel's own button), or as
+ * `taskLayout`, set in Account settings › Preferences), or as
  * the task's own page (`/t/<key>`), reached by link.
  */
 export type TaskLayout = Me["taskLayout"] | "page";

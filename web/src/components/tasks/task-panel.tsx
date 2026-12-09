@@ -7,8 +7,6 @@ import {
   CheckCheck,
   Link2,
   Ellipsis,
-  Maximize2,
-  PanelRight,
   Pencil,
   Plus,
   SquareArrowOutUpRight,
@@ -57,7 +55,6 @@ import { LoadingRegion } from "@/components/ui/skeleton";
 import { MarkdownView, preloadMarkdown } from "@/components/ui/markdown-view";
 import { Tooltip } from "@/components/ui/tooltip";
 import { opensElsewhere, taskPath, type TaskLayout } from "@/lib/task-layout";
-import { useUpdateProfile } from "@/lib/workspace-mutations";
 import { TaskPanelSkeleton, TimelineRows } from "@/components/skeletons";
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -86,12 +83,10 @@ export function TaskPanel({
   taskId: string;
   onClose: () => void;
 }) {
-  // The account's choice, so it follows the person to every device; the
-  // panel's own button changes it (optimistically) for every later task too.
+  // The account's choice (Account settings › Preferences), so it follows the
+  // person to every device.
   const { data: me } = useSuspenseQuery(meQuery);
-  const updateProfile = useUpdateProfile();
   const layout = me.taskLayout === "center" ? "center" : "side";
-  const changeLayout = (taskLayout: Exclude<TaskLayout, "page">) => updateProfile.mutate({ taskLayout });
   // Closing slides the panel out first; the URL loses `?task=` (onClose) once
   // that has finished, which unmounts it.
   const [open, setOpen] = useState(true);
@@ -137,7 +132,6 @@ export function TaskPanel({
               task={task}
               allTasks={tasks.data ?? []}
               layout={layout}
-              onLayoutChange={changeLayout}
               onClose={close}
             />
           ) : (
@@ -170,7 +164,6 @@ export function TaskDetails({
   task,
   allTasks,
   layout,
-  onLayoutChange,
   onClose,
 }: {
   workspaceId: string;
@@ -178,8 +171,6 @@ export function TaskDetails({
   task: Task;
   allTasks: Task[];
   layout: TaskLayout;
-  /** Switches the panel between side and center; not offered on the page. */
-  onLayoutChange?: (layout: Exclude<TaskLayout, "page">) => void;
   /** Leaves the task: closes the panel, or goes back to the board from the page (after a delete). */
   onClose: () => void;
 }) {
@@ -300,18 +291,6 @@ export function TaskDetails({
             <Link2 size={16} aria-hidden />
           )}
         </button>
-        {onLayoutChange && !page ? (
-          <Tooltip content={layout === "center" ? "Dock to the side" : "Open in the center"}>
-            <button
-              type="button"
-              aria-label={layout === "center" ? "Dock to the side" : "Open in the center"}
-              onClick={() => onLayoutChange(layout === "center" ? "side" : "center")}
-              className={iconButton}
-            >
-              {layout === "center" ? <PanelRight size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
-            </button>
-          </Tooltip>
-        ) : null}
         {page ? null : (
           <Tooltip content="Open as a page">
             <a

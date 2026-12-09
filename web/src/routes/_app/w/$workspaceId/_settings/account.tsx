@@ -92,8 +92,7 @@ function AccountSettings() {
               ]}
             />
             <span className="text-xs text-muted">
-              The button in a task’s header switches it too. To open a task as a page, ⌘/Ctrl-click it or use
-              “Open as a page”.
+              To open a task as a page instead, ⌘/Ctrl-click it or use “Open as a page”.
             </span>
           </label>
         </section>
