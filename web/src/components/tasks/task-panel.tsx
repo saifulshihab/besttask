@@ -3,6 +3,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useInfiniteQuery, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Check,
+  CheckCheck,
   Link2,
   Ellipsis,
   Maximize2,
@@ -173,10 +174,19 @@ function PanelBody({
   const save = (patch: TaskPatch) =>
     update.mutate({ id: task.id, patch }, { onSuccess: () => setSavedAt(Date.now()) });
 
+  // The copy button shows a check mark for a moment after it copies.
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   const copy = async () => {
     const text = `${task.key}: ${task.title}`;
     try {
       await navigator.clipboard.writeText(text);
+      setCopied(true);
       toast(`Copied “${text}”`);
     } catch {
       toast.error("Couldn’t copy to the clipboard");
@@ -206,8 +216,17 @@ function PanelBody({
             Saved
           </span>
         ) : null}
-        <button type="button" aria-label="Copy task reference" onClick={copy} className={iconButton}>
-          <Link2 size={16} aria-hidden />
+        <button
+          type="button"
+          aria-label={copied ? "Copied task reference" : "Copy task reference"}
+          onClick={copy}
+          className={iconButton}
+        >
+          {copied ? (
+            <CheckCheck size={16} className="text-success" aria-hidden />
+          ) : (
+            <Link2 size={16} aria-hidden />
+          )}
         </button>
         <button
           type="button"
