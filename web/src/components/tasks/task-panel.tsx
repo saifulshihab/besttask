@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Maximize2,
   Minimize2,
+  Pencil,
   Plus,
   X,
 } from "lucide-react";
@@ -49,6 +50,7 @@ import {
 import type { Comment, Label, Priority, ProjectDetail, Task } from "@/lib/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { MarkdownView, preloadMarkdown } from "@/components/ui/markdown-view";
 import { TaskPanelSkeleton, TimelineRows } from "@/components/skeletons";
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -437,6 +439,14 @@ function TitleField({
   );
 }
 
+const DESCRIPTION_MAX = 10_000;
+
+/**
+ * The task's description, written in Markdown. It shows rendered; clicking it
+ * (or Edit) opens an editor with Write and Preview tabs. The draft saves when
+ * focus leaves the editor, on Save or ⌘/Ctrl+Enter, on Escape (which keeps the
+ * panel open), and when the panel closes. Checklist boxes tick in place.
+ */
 function DescriptionField({
   task,
   disabled,
@@ -447,28 +457,183 @@ function DescriptionField({
   onSave: (description: string | null) => void;
 }) {
   const current = task.description ?? "";
+  const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<"write" | "preview">("write");
   const [draft, setDraft] = useState(current);
   const [synced, setSynced] = useState(current);
   if (current !== synced) {
     setSynced(current);
-    setDraft(current);
+    // Someone else's edit arrives: take it, unless this is mid-edit.
+    if (!editing) setDraft(current);
   }
+  const textarea = useRef<HTMLTextAreaElement>(null);
+
+  const changed = (text: string) => text.trim() !== current.trim();
+  const start = () => {
+    if (disabled) return;
+    preloadMarkdown();
+    setDraft(current);
+    setTab("write");
+    setEditing(true);
+  };
+  const finish = () => {
+    if (changed(draft)) onSave(draft.trim() || null);
+    setEditing(false);
+  };
+  const cancel = () => {
+    setDraft(current);
+    setEditing(false);
+  };
+
+  // Caret at the end when the editor opens or returns to Write.
+  useEffect(() => {
+    const el = textarea.current;
+    if (!editing || tab !== "write" || !el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [editing, tab]);
+
+  // Closing the panel mid-edit keeps the draft, as leaving the field does.
+  const latest = useRef({ editing, draft, current, onSave });
+  useEffect(() => {
+    latest.current = { editing, draft, current, onSave };
+  });
+  useEffect(
+    () => () => {
+      const { editing, draft, current, onSave } = latest.current;
+      if (editing && draft.trim() !== current.trim()) onSave(draft.trim() || null);
+    },
+    [],
+  );
+
+  if (!editing)
+    return (
+      <section className="flex flex-col gap-2" aria-labelledby={`description-${task.id}`}>
+        <div className="flex min-h-7 items-center justify-between gap-2">
+          <h3 id={`description-${task.id}`} className={sectionHeading}>
+            Description
+          </h3>
+          {!disabled && current ? (
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={start}>
+              <Pencil size={12} aria-hidden />
+              Edit
+            </Button>
+          ) : null}
+        </div>
+        {current ? (
+          <div
+            // Clicking the text edits it, except on a link or checkbox, or
+            // after selecting text to copy.
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a, input, button")) return;
+              if (window.getSelection()?.toString()) return;
+              start();
+            }}
+            className={cn(
+              "-mx-2.5 rounded-lg px-2.5 py-1.5",
+              !disabled && "cursor-text hover:bg-row-hover",
+            )}
+          >
+            <MarkdownView source={current} onChange={disabled ? undefined : (next) => onSave(next)} />
+          </div>
+        ) : disabled ? (
+          <p className="m-0 text-sm text-muted">No description.</p>
+        ) : (
+          <button
+            type="button"
+            onClick={start}
+            onFocus={preloadMarkdown}
+            onPointerEnter={preloadMarkdown}
+            className="min-h-19 rounded-lg border border-line px-3.5 py-3 text-left text-base leading-normal text-faint hover:border-line-strong"
+          >
+            Add details, links or acceptance criteria…
+          </button>
+        )}
+      </section>
+    );
+
+  const tabButton = (id: "write" | "preview", label: string) => (
+    <button
+      type="button"
+      aria-pressed={tab === id}
+      onClick={() => setTab(id)}
+      className="h-6 rounded-[5px] px-2.5 text-xs font-medium text-muted hover:text-ink aria-pressed:bg-canvas aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgba(28,25,23,0.12)]"
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <label className="flex flex-col gap-2">
-      <span className={sectionHeading}>Description</span>
-      <textarea
-        rows={3}
-        value={draft}
-        disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => {
-          const next = draft.trim();
-          if (next !== current.trim()) onSave(next || null);
-        }}
-        placeholder="Add details, links or acceptance criteria…"
-        className="field-sizing-content resize-none max-h-[420px] min-h-19 rounded-lg border border-line bg-transparent px-3.5 py-3 text-base leading-normal text-ink placeholder:text-faint focus:border-accent focus:outline-none"
-      />
-    </label>
+    <section
+      aria-labelledby={`description-${task.id}`}
+      // Focusable, so a click inside (even where nothing takes focus) does
+      // not count as leaving the editor.
+      tabIndex={-1}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) finish();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          // Leave the editor, not the panel.
+          e.stopPropagation();
+          e.preventDefault();
+          finish();
+        } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          finish();
+        }
+      }}
+      className="flex flex-col gap-2 outline-none"
+    >
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <h3 id={`description-${task.id}`} className={sectionHeading}>
+          Description
+        </h3>
+        <div className="flex items-center gap-0.5 rounded-md bg-hover p-0.5" role="group" aria-label="Editor view">
+          {tabButton("write", "Write")}
+          {tabButton("preview", "Preview")}
+        </div>
+      </div>
+      <div className="rounded-lg border border-accent bg-transparent">
+        {tab === "write" ? (
+          <textarea
+            ref={textarea}
+            aria-labelledby={`description-${task.id}`}
+            value={draft}
+            maxLength={DESCRIPTION_MAX}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={"Add details, links or acceptance criteria…\n\nMarkdown works: **bold**, _italic_, `code`, lists, - [ ] checklists, [links](https://…)"}
+            className="field-sizing-content block max-h-[520px] min-h-36 w-full resize-none rounded-lg bg-transparent px-3.5 py-3 text-base leading-normal text-ink placeholder:text-faint focus:outline-none"
+          />
+        ) : (
+          <div className="max-h-[520px] min-h-36 overflow-y-auto px-3.5 py-3">
+            {draft.trim() ? (
+              <MarkdownView source={draft} onChange={setDraft} />
+            ) : (
+              <p className="m-0 text-sm text-muted">Nothing to preview yet.</p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-muted">
+          Markdown supported · {navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+"}Enter to save
+          {draft.length > DESCRIPTION_MAX * 0.9 ? (
+            <span className={cn("ml-2 tabular-nums", draft.length >= DESCRIPTION_MAX && "text-danger")}>
+              {draft.length.toLocaleString()} / {DESCRIPTION_MAX.toLocaleString()}
+            </span>
+          ) : null}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <Button variant="ghost" size="sm" onClick={cancel}>
+            Cancel
+          </Button>
+          <Button variant="primary" size="sm" onClick={finish}>
+            Save
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 

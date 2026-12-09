@@ -337,7 +337,7 @@ export const registerTools = (server: McpServer, actor: Actor) => {
       inputSchema: {
         project: projectRef,
         title: z.string().min(1).max(200),
-        description: z.string().max(10_000).optional(),
+        description: z.string().max(10_000).optional().describe("Markdown (GitHub flavored)"),
         status: z.enum(TaskStatus).optional(),
         priority: z.enum(Priority).optional(),
         assignee: z.string().optional().describe('"me", a user id, or a project member\'s email'),
@@ -378,7 +378,12 @@ export const registerTools = (server: McpServer, actor: Actor) => {
       inputSchema: {
         task: taskRef,
         title: z.string().min(1).max(200).optional(),
-        description: z.string().max(10_000).nullable().optional(),
+        description: z
+          .string()
+          .max(10_000)
+          .nullable()
+          .optional()
+          .describe("Markdown (GitHub flavored); null clears it"),
         status: z.enum(TaskStatus).optional(),
         priority: z.enum(Priority).optional(),
         assignee: z
