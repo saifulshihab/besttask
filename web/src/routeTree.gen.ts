@@ -34,6 +34,7 @@ import { Route as AppWWorkspaceIdPProjectIdMyWorkRouteImport } from './routes/_a
 import { Route as AppWWorkspaceIdPProjectIdSettingsRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/settings'
 import { Route as AppWWorkspaceIdPProjectIdChatIndexRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/chat/index'
 import { Route as AppWWorkspaceIdPProjectIdChatConversationIdRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/chat/$conversationId'
+import { Route as AppWWorkspaceIdPProjectIdTTaskKeyRouteImport } from './routes/_app/w/$workspaceId/p/$projectId/t/$taskKey'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -176,6 +177,12 @@ const AppWWorkspaceIdPProjectIdChatConversationIdRoute =
     path: '/$conversationId',
     getParentRoute: () => AppWWorkspaceIdPProjectIdChatRouteRoute,
   } as any)
+const AppWWorkspaceIdPProjectIdTTaskKeyRoute =
+  AppWWorkspaceIdPProjectIdTTaskKeyRouteImport.update({
+    id: '/t/$taskKey',
+    path: '/t/$taskKey',
+    getParentRoute: () => AppWWorkspaceIdPProjectIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/w/$workspaceId/p/$projectId/settings': typeof AppWWorkspaceIdPProjectIdSettingsRoute
   '/w/$workspaceId/p/$projectId/': typeof AppWWorkspaceIdPProjectIdIndexRoute
   '/w/$workspaceId/p/$projectId/chat/$conversationId': typeof AppWWorkspaceIdPProjectIdChatConversationIdRoute
+  '/w/$workspaceId/p/$projectId/t/$taskKey': typeof AppWWorkspaceIdPProjectIdTTaskKeyRoute
   '/w/$workspaceId/p/$projectId/chat/': typeof AppWWorkspaceIdPProjectIdChatIndexRoute
 }
 export interface FileRoutesByTo {
@@ -222,6 +230,7 @@ export interface FileRoutesByTo {
   '/w/$workspaceId/p/$projectId/settings': typeof AppWWorkspaceIdPProjectIdSettingsRoute
   '/w/$workspaceId/p/$projectId': typeof AppWWorkspaceIdPProjectIdIndexRoute
   '/w/$workspaceId/p/$projectId/chat/$conversationId': typeof AppWWorkspaceIdPProjectIdChatConversationIdRoute
+  '/w/$workspaceId/p/$projectId/t/$taskKey': typeof AppWWorkspaceIdPProjectIdTTaskKeyRoute
   '/w/$workspaceId/p/$projectId/chat': typeof AppWWorkspaceIdPProjectIdChatIndexRoute
 }
 export interface FileRoutesById {
@@ -250,6 +259,7 @@ export interface FileRoutesById {
   '/_app/w/$workspaceId/p/$projectId/settings': typeof AppWWorkspaceIdPProjectIdSettingsRoute
   '/_app/w/$workspaceId/p/$projectId/': typeof AppWWorkspaceIdPProjectIdIndexRoute
   '/_app/w/$workspaceId/p/$projectId/chat/$conversationId': typeof AppWWorkspaceIdPProjectIdChatConversationIdRoute
+  '/_app/w/$workspaceId/p/$projectId/t/$taskKey': typeof AppWWorkspaceIdPProjectIdTTaskKeyRoute
   '/_app/w/$workspaceId/p/$projectId/chat/': typeof AppWWorkspaceIdPProjectIdChatIndexRoute
 }
 export interface FileRouteTypes {
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/p/$projectId/settings'
     | '/w/$workspaceId/p/$projectId/'
     | '/w/$workspaceId/p/$projectId/chat/$conversationId'
+    | '/w/$workspaceId/p/$projectId/t/$taskKey'
     | '/w/$workspaceId/p/$projectId/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/p/$projectId/settings'
     | '/w/$workspaceId/p/$projectId'
     | '/w/$workspaceId/p/$projectId/chat/$conversationId'
+    | '/w/$workspaceId/p/$projectId/t/$taskKey'
     | '/w/$workspaceId/p/$projectId/chat'
   id:
     | '__root__'
@@ -326,6 +338,7 @@ export interface FileRouteTypes {
     | '/_app/w/$workspaceId/p/$projectId/settings'
     | '/_app/w/$workspaceId/p/$projectId/'
     | '/_app/w/$workspaceId/p/$projectId/chat/$conversationId'
+    | '/_app/w/$workspaceId/p/$projectId/t/$taskKey'
     | '/_app/w/$workspaceId/p/$projectId/chat/'
   fileRoutesById: FileRoutesById
 }
@@ -512,6 +525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdPProjectIdChatConversationIdRouteImport
       parentRoute: typeof AppWWorkspaceIdPProjectIdChatRouteRoute
     }
+    '/_app/w/$workspaceId/p/$projectId/t/$taskKey': {
+      id: '/_app/w/$workspaceId/p/$projectId/t/$taskKey'
+      path: '/t/$taskKey'
+      fullPath: '/w/$workspaceId/p/$projectId/t/$taskKey'
+      preLoaderRoute: typeof AppWWorkspaceIdPProjectIdTTaskKeyRouteImport
+      parentRoute: typeof AppWWorkspaceIdPProjectIdRouteRoute
+    }
   }
 }
 
@@ -566,6 +586,7 @@ interface AppWWorkspaceIdPProjectIdRouteRouteChildren {
   AppWWorkspaceIdPProjectIdMyWorkRoute: typeof AppWWorkspaceIdPProjectIdMyWorkRoute
   AppWWorkspaceIdPProjectIdSettingsRoute: typeof AppWWorkspaceIdPProjectIdSettingsRoute
   AppWWorkspaceIdPProjectIdIndexRoute: typeof AppWWorkspaceIdPProjectIdIndexRoute
+  AppWWorkspaceIdPProjectIdTTaskKeyRoute: typeof AppWWorkspaceIdPProjectIdTTaskKeyRoute
 }
 
 const AppWWorkspaceIdPProjectIdRouteRouteChildren: AppWWorkspaceIdPProjectIdRouteRouteChildren =
@@ -584,6 +605,8 @@ const AppWWorkspaceIdPProjectIdRouteRouteChildren: AppWWorkspaceIdPProjectIdRout
     AppWWorkspaceIdPProjectIdSettingsRoute:
       AppWWorkspaceIdPProjectIdSettingsRoute,
     AppWWorkspaceIdPProjectIdIndexRoute: AppWWorkspaceIdPProjectIdIndexRoute,
+    AppWWorkspaceIdPProjectIdTTaskKeyRoute:
+      AppWWorkspaceIdPProjectIdTTaskKeyRoute,
   }
 
 const AppWWorkspaceIdPProjectIdRouteRouteWithChildren =

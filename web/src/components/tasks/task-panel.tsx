@@ -1,15 +1,15 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { useInfiniteQuery, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Check,
   CheckCheck,
   Link2,
   Ellipsis,
-  Maximize2,
-  Minimize2,
   Pencil,
   Plus,
+  SquareArrowOutUpRight,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -53,6 +53,8 @@ import type { Comment, Label, Priority, ProjectDetail, Task } from "@/lib/types"
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { MarkdownView, preloadMarkdown } from "@/components/ui/markdown-view";
+import { Tooltip } from "@/components/ui/tooltip";
+import { opensElsewhere, taskPath, type TaskLayout } from "@/lib/task-layout";
 import { TaskPanelSkeleton, TimelineRows } from "@/components/skeletons";
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -65,8 +67,10 @@ const sectionHeading = "m-0 text-xs font-semibold tracking-[0.05em] text-muted u
 const SAVED_FOR_MS = 60_000;
 
 /**
- * Task detail side panel (prototype "Task detail"). Opens over the board or
- * list from `?task=`; every field saves as soon as it changes.
+ * Task detail panel (prototype "Task detail"). Opens over the board, list or
+ * calendar from `?task=`, docked at the side or centered (the account's
+ * preference, `lib/task-layout.ts`); every field saves as soon as it changes.
+ * The same details fill the task's own page (`TaskDetails`, route `t/$taskKey`).
  */
 export function TaskPanel({
   workspaceId,
@@ -79,7 +83,10 @@ export function TaskPanel({
   taskId: string;
   onClose: () => void;
 }) {
-  const [full, setFull] = useState(false);
+  // The account's choice (Account settings › Preferences), so it follows the
+  // person to every device.
+  const { data: me } = useSuspenseQuery(meQuery);
+  const layout = me.taskLayout === "center" ? "center" : "side";
   // Closing slides the panel out first; the URL loses `?task=` (onClose) once
   // that has finished, which unmounts it.
   const [open, setOpen] = useState(true);
@@ -97,26 +104,34 @@ export function TaskPanel({
       onOpenChangeComplete={(next) => !next && onClose()}
     >
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="fixed inset-0 z-30 bg-backdrop-soft transition-opacity duration-200 data-[ending-style]:opacity-0 motion-safe:animate-fade-in motion-reduce:transition-none" />
+        <BaseDialog.Backdrop
+          className={cn(
+            "fixed inset-0 z-30 transition-opacity duration-200 data-[ending-style]:opacity-0 motion-safe:animate-fade-in motion-reduce:transition-none",
+            layout === "center" ? "bg-backdrop" : "bg-backdrop-soft",
+          )}
+        />
         <BaseDialog.Popup
           aria-label={task ? `Task ${task.key}` : "Task"}
           className={cn(
-            "fixed top-0 right-0 bottom-0 z-30 flex max-w-full flex-col border-l border-raised-edge bg-raised shadow-[-12px_0_32px_rgba(28,25,23,0.18)] outline-none",
-            // Slides in from the right edge when it opens and back out when
-            // it closes; appears and disappears in place with reduced motion.
-            "transition-transform duration-200 ease-in data-[ending-style]:translate-x-full motion-safe:animate-drawer-in motion-reduce:transition-none",
-            full ? "w-full" : "w-[620px]",
+            "fixed z-30 flex flex-col border-raised-edge bg-raised outline-none motion-reduce:transition-none",
+            layout === "center"
+              ? // Centered over the dimmed page at a comfortable reading
+                // width; grows in when it opens and fades out when it closes.
+                "inset-0 m-auto h-[min(900px,calc(100dvh-48px))] w-[min(880px,calc(100vw-32px))] overflow-hidden rounded-xl border shadow-[0_24px_64px_rgba(28,25,23,0.28)] transition-[opacity,scale] duration-150 ease-in data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 motion-safe:animate-pop-in"
+              : // Slides in from the right edge when it opens and back out
+                // when it closes; appears and disappears in place with
+                // reduced motion.
+                "top-0 right-0 bottom-0 w-[620px] max-w-full border-l shadow-[-12px_0_32px_rgba(28,25,23,0.18)] transition-transform duration-200 ease-in data-[ending-style]:translate-x-full motion-safe:animate-drawer-in",
           )}
         >
           {task ? (
-            <PanelBody
+            <TaskDetails
               key={task.id}
               workspaceId={workspaceId}
               project={project}
               task={task}
               allTasks={tasks.data ?? []}
-              full={full}
-              onToggleFull={() => setFull((f) => !f)}
+              layout={layout}
               onClose={close}
             />
           ) : (
@@ -138,21 +153,25 @@ export function TaskPanel({
   );
 }
 
-function PanelBody({
+/**
+ * A task's details and every action on it: the panel's content, and the whole
+ * of the task's own page (`layout` "page"), where there is no dialog to title
+ * or close and the header stays in view while the page scrolls.
+ */
+export function TaskDetails({
   workspaceId,
   project,
   task,
   allTasks,
-  full,
-  onToggleFull,
+  layout,
   onClose,
 }: {
   workspaceId: string;
   project: ProjectDetail;
   task: Task;
   allTasks: Task[];
-  full: boolean;
-  onToggleFull: () => void;
+  layout: TaskLayout;
+  /** Leaves the task: closes the panel, or goes back to the board from the page (after a delete). */
   onClose: () => void;
 }) {
   const { data: me } = useSuspenseQuery(meQuery);
@@ -197,22 +216,62 @@ function PanelBody({
     }
   };
 
+  const navigate = useNavigate();
+  const pagePath = taskPath(workspaceId, project.id, task.key);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(new URL(pagePath, window.location.origin).href);
+      toast(`Copied the link to ${task.key}`);
+    } catch {
+      toast.error("Couldn’t copy to the clipboard");
+    }
+  };
+  const page = layout === "page";
+  const crumb = (
+    <>
+      <span
+        className="inline-flex size-4 items-center justify-center rounded-[4px] text-[8px] font-bold text-white"
+        style={{ background: project.color }}
+      >
+        {project.key.slice(0, 2)}
+      </span>
+      {page ? (
+        <Link
+          to="/w/$workspaceId/p/$projectId/board"
+          params={{ workspaceId, projectId: project.id }}
+          className="text-muted no-underline hover:text-ink hover:underline"
+        >
+          {project.name}
+        </Link>
+      ) : (
+        project.name
+      )}{" "}
+      <span aria-hidden>/</span>
+      <span className="font-semibold text-ink">{task.key}</span>
+    </>
+  );
+
   const iconButton =
     "flex size-9 items-center justify-center rounded-md border-0 bg-transparent text-ink-2 hover:bg-hover";
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-line py-2.5 pr-4 pl-5">
-        <BaseDialog.Title className="m-0 inline-flex items-center gap-1.5 text-sm font-normal text-muted">
-          <span
-            className="inline-flex size-4 items-center justify-center rounded-[4px] text-[8px] font-bold text-white"
-            style={{ background: project.color }}
-          >
-            {project.key.slice(0, 2)}
-          </span>
-          {project.name} <span aria-hidden>/</span>
-          <span className="font-semibold text-ink">{task.key}</span>
-        </BaseDialog.Title>
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-1.5 border-b border-line py-2.5 pr-4 pl-5",
+          // On the page, the actions stay in reach while it scrolls.
+          page && "sticky top-0 z-10 bg-canvas",
+        )}
+      >
+        {page ? (
+          <nav aria-label="Breadcrumb" className="inline-flex items-center gap-1.5 text-sm text-muted">
+            {crumb}
+          </nav>
+        ) : (
+          <BaseDialog.Title className="m-0 inline-flex items-center gap-1.5 text-sm font-normal text-muted">
+            {crumb}
+          </BaseDialog.Title>
+        )}
         <span className="flex-1" />
         {savedAt ? (
           <span role="status" className="mr-1.5 inline-flex items-center gap-1 text-xs text-success">
@@ -232,20 +291,32 @@ function PanelBody({
             <Link2 size={16} aria-hidden />
           )}
         </button>
-        <button
-          type="button"
-          aria-label={full ? "Shrink to side panel" : "Expand to full width"}
-          onClick={onToggleFull}
-          className={iconButton}
-        >
-          {full ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
-        </button>
+        {page ? null : (
+          <Tooltip content="Open as a page">
+            <a
+              href={pagePath}
+              aria-label="Open as a page"
+              onClick={(e) => {
+                if (opensElsewhere(e)) return;
+                e.preventDefault();
+                void navigate({
+                  to: "/w/$workspaceId/p/$projectId/t/$taskKey",
+                  params: { workspaceId, projectId: project.id, taskKey: task.key },
+                });
+              }}
+              className={iconButton}
+            >
+              <SquareArrowOutUpRight size={16} aria-hidden />
+            </a>
+          </Tooltip>
+        )}
         {editable ? (
           <MenuRoot>
             <MenuTrigger aria-label="More actions" className={iconButton}>
               <Ellipsis size={16} aria-hidden />
             </MenuTrigger>
             <MenuPopup align="end" className="min-w-[190px]">
+              <MenuItem onClick={() => void copyLink()}>Copy link</MenuItem>
               <MenuItem
                 onClick={() =>
                   duplicate.mutate(task.id, { onSuccess: (copy) => toast(`Duplicated as ${copy.key}`) })
@@ -260,12 +331,14 @@ function PanelBody({
             </MenuPopup>
           </MenuRoot>
         ) : null}
-        <BaseDialog.Close aria-label="Close panel" className={iconButton}>
-          <X size={16} aria-hidden />
-        </BaseDialog.Close>
+        {page ? null : (
+          <BaseDialog.Close aria-label="Close panel" className={iconButton}>
+            <X size={16} aria-hidden />
+          </BaseDialog.Close>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-[22px] overflow-y-auto px-7 py-[22px]">
+      <div className={cn("flex flex-1 flex-col gap-[22px] px-7 py-[22px]", page ? "pb-16" : "overflow-y-auto")}>
         {project.archivedAt ? (
           <p className="m-0 rounded-md border border-line bg-menu-hover px-3 py-2 text-sm text-ink-2">
             This project is archived. Restore it to edit tasks.

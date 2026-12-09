@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Maximize2, PanelRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Page, PageHeader } from "@/components/page";
 import { toast } from "@/lib/toast";
@@ -76,6 +77,23 @@ function AccountSettings() {
                 { value: "activity", label: "Activity" },
               ]}
             />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">Open tasks</span>
+            <Select
+              value={me.taskLayout}
+              onValueChange={(taskLayout) =>
+                update.mutate({ taskLayout }, { onSuccess: () => toast("Preference saved") })
+              }
+              className="max-w-[320px] text-base"
+              options={[
+                { value: "side", label: "In a side panel", icon: <PanelRight size={15} aria-hidden /> },
+                { value: "center", label: "In the center of the screen", icon: <Maximize2 size={15} aria-hidden /> },
+              ]}
+            />
+            <span className="text-xs text-muted">
+              To open a task as a page instead, ⌘/Ctrl-click it or use “Open as a page”.
+            </span>
           </label>
         </section>
 

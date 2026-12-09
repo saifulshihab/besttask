@@ -8,6 +8,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { STATUSES } from "@/lib/design";
 import { formatDue, isDueSoon, isOverdue } from "@/lib/task-filters";
+import { opensElsewhere } from "@/lib/task-layout";
 import type { CardFields, Task, TaskStatus } from "@/lib/types";
 import { LabelChip, PriorityChip, StatusDot } from "./task-badges";
 
@@ -56,6 +57,7 @@ export function TaskCardBody({
   fields,
   progress,
   today,
+  href,
   onOpen,
   menu,
 }: {
@@ -63,6 +65,8 @@ export function TaskCardBody({
   fields: CardFields;
   progress: SubtaskProgress;
   today: string;
+  /** The task's own page: the title links there, for a new tab or a copied link. */
+  href?: string;
   onOpen?: () => void;
   menu?: ReactNode;
 }) {
@@ -85,20 +89,42 @@ export function TaskCardBody({
       <div className="flex items-start gap-1.5">
         {done ? <CircleCheck size={16} aria-label="Done" className="mt-[3px] shrink-0 text-success" /> : null}
         {cancelled ? <Ban size={15} aria-label="Cancelled" className="mt-[3px] shrink-0 text-muted" /> : null}
-        <button
-          type="button"
-          onClick={(e) => {
-            // The card itself also opens on click; open once.
-            e.stopPropagation();
-            onOpen?.();
-          }}
-          className={cn(
-            "line-clamp-2 flex-1 border-0 bg-transparent p-0 text-left text-base leading-[1.4] font-medium text-ink",
-            (done || cancelled) && "text-ink-2",
-          )}
-        >
-          {task.title}
-        </button>
+        {href ? (
+          // A real link: a plain click opens the panel, while ⌘/Ctrl-click,
+          // middle-click and the browser's link menu reach the task's page.
+          <a
+            href={href}
+            // Not a native drag source: dragging moves the card.
+            draggable={false}
+            onClick={(e) => {
+              // The card itself also opens on click; open once.
+              e.stopPropagation();
+              if (opensElsewhere(e)) return;
+              e.preventDefault();
+              onOpen?.();
+            }}
+            className={cn(
+              "line-clamp-2 flex-1 text-left text-base leading-[1.4] font-medium text-ink no-underline",
+              (done || cancelled) && "text-ink-2",
+            )}
+          >
+            {task.title}
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen?.();
+            }}
+            className={cn(
+              "line-clamp-2 flex-1 border-0 bg-transparent p-0 text-left text-base leading-[1.4] font-medium text-ink",
+              (done || cancelled) && "text-ink-2",
+            )}
+          >
+            {task.title}
+          </button>
+        )}
       </div>
 
       {labels.length ? (
@@ -213,6 +239,7 @@ export function TaskCard({
   selected,
   draggable,
   sortable = true,
+  href,
   onOpen,
   onMoveBy,
   actions,
@@ -225,6 +252,8 @@ export function TaskCard({
   draggable: boolean;
   /** Other cards make room for this one while dragging (manual order only). */
   sortable?: boolean;
+  /** The task's own page; ⌘/Ctrl-click on the card opens it in a new tab. */
+  href?: string;
   onOpen: () => void;
   /** Keyboard alternative to dragging: move one column left or right. */
   onMoveBy: (step: -1 | 1) => void;
@@ -248,7 +277,10 @@ export function TaskCard({
     <article
       ref={setNodeRef}
       {...listeners}
-      onClick={onOpen}
+      onClick={(e) => {
+        if (href && opensElsewhere(e)) window.open(href, "_blank", "noopener");
+        else onOpen();
+      }}
       onKeyDown={onKeyDown}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-label={task.title}
@@ -265,6 +297,7 @@ export function TaskCard({
         fields={fields}
         progress={progress}
         today={today}
+        href={href}
         onOpen={onOpen}
         menu={actions ? <CardMenu task={task} actions={actions} /> : null}
       />

@@ -595,12 +595,16 @@ try {
     name: "QA Updated",
     theme: "dark",
     startPage: "list",
+    taskLayout: "center",
   });
   const preferences = await request(member, "/auth/me");
   check(
-    preferences.theme === "dark" && preferences.startPage === "list",
+    preferences.theme === "dark" &&
+      preferences.startPage === "list" &&
+      preferences.taskLayout === "center",
     "Personal preferences persist",
   );
+  await request(member, "/auth/me", "PATCH", { taskLayout: "fullscreen" }, 422);
   const refreshed = await Promise.all([
     fetch(base + "/auth/refresh", {
       method: "POST",

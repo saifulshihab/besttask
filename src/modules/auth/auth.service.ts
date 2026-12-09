@@ -23,6 +23,7 @@ const publicUser = (user: User) => ({
   timezone: user.timezone,
   theme: user.theme,
   startPage: user.startPage,
+  taskLayout: user.taskLayout,
 });
 
 const issueTokens = async (user: User) => {

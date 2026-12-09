@@ -37,6 +37,7 @@ const profile = z
     }),
     theme: z.enum(["light", "dark", "system"]),
     startPage: z.enum(["board", "list", "activity"]),
+    taskLayout: z.enum(["side", "center"]),
     /** Required when `email` changes. */
     currentPassword: z.string().max(128),
   })

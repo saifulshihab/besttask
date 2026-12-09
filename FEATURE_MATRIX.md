@@ -112,7 +112,7 @@ All allowed task actions below apply to accessible, active projects. Admins/memb
 | ID | Feature | WORKSPACE_OWNER | ADMIN | MEMBER | Notes / review decision |
 | --- | --- | :---: | :---: | :---: | --- |
 | T01 | View tasks in board and list views | ✅ | ✅ | ✅ | Includes task IDs, status, priority, assignee, and due date. |
-| T02 | Open task detail side panel | ✅ | ✅ | ✅ | Expand to full width and return to side panel. |
+| T02 | Open task detail side panel | ✅ | ✅ | ✅ | Docked at the side or centered, per the account's preference (Account settings › Preferences), persisted per account. Also a page of its own at `/w/:workspaceId/p/:projectId/t/:taskKey` (⌘/Ctrl-click a card or row, or **Open as a page**). |
 | T03 | Add task through New task form | ✅ | ✅ | ✅ | Supports creating another task without closing the form. |
 | T04 | Add task inline in a board column or list | ✅ | ✅ | ✅ | Column creation uses the selected column's status. |
 | T05 | Edit task title | ✅ | ✅ | ✅ | Includes tasks created by other users. |

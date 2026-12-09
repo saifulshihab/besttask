@@ -112,7 +112,7 @@ export const useTransferOwnership = (workspaceId: string) => {
 };
 
 export type ProfilePatch = Partial<
-  Pick<Me, "name" | "email" | "avatar" | "jobTitle" | "bio" | "timezone" | "theme" | "startPage">
+  Pick<Me, "name" | "email" | "avatar" | "jobTitle" | "bio" | "timezone" | "theme" | "startPage" | "taskLayout">
 >;
 
 export const useUpdateProfile = () => {

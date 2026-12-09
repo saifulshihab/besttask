@@ -8,6 +8,7 @@ import { plural } from "@/lib/format";
 import { useCreateTask, useMoveTask } from "@/lib/mutations";
 import { formatDue, isOverdue, todayString } from "@/lib/task-filters";
 import type { ProjectDetail, Task } from "@/lib/types";
+import { opensElsewhere, taskPath } from "@/lib/task-layout";
 import { LabelChip, PriorityChip, StatusDot } from "./task-badges";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -63,16 +64,22 @@ export function TaskList({
               <div className={cn(grid, "items-center border-b border-line-soft px-2 py-1.5 hover:bg-row-hover")}>
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="shrink-0 text-xs text-muted">{task.key}</span>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(task.id)}
+                  {/* A plain click opens the panel; ⌘/Ctrl-click, middle-click
+                      and the browser's link menu reach the task's page. */}
+                  <a
+                    href={taskPath(workspaceId, project.id, task.key)}
+                    onClick={(e) => {
+                      if (opensElsewhere(e)) return;
+                      e.preventDefault();
+                      onOpen(task.id);
+                    }}
                     className={cn(
-                      "truncate border-0 bg-transparent py-1.5 text-left text-sm font-medium text-ink",
+                      "truncate py-1.5 text-left text-sm font-medium text-ink no-underline",
                       closed && "text-muted line-through",
                     )}
                   >
                     {task.title}
-                  </button>
+                  </a>
                   {task.labels.map((l) => (
                     <span key={l.id} className="shrink-0">
                       <LabelChip label={l} />

@@ -30,6 +30,8 @@ export interface Me extends UserSummary {
   timezone: string;
   theme: "light" | "dark" | "system";
   startPage: "board" | "list" | "activity";
+  /** How a task opens over the board, list or calendar. */
+  taskLayout: "side" | "center";
 }
 
 /** A personal API token for MCP clients (C14). The value itself is shown once. */
