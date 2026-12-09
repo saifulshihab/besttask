@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouteError } from "@/components/route-error";
+import { PageSkeleton } from "@/components/skeletons";
 import {
   hasSession,
   isDeliberateSignOut,
@@ -27,6 +28,12 @@ const router = createRouter({
   // Every route gets a recoverable error screen, so a failing page keeps the
   // shell (sidebar, header) around it instead of taking over the window.
   defaultErrorComponent: RouteError,
+  // A page that takes more than a moment shows a placeholder in its shape
+  // (routes pick theirs; this is the fallback), kept up long enough not to
+  // flicker. Quicker pages swap in with no placeholder at all.
+  defaultPendingComponent: PageSkeleton,
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 300,
 });
 
 declare module "@tanstack/react-router" {

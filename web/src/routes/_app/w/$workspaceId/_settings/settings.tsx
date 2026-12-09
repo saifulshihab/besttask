@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast, toastError } from "@/lib/toast";
@@ -248,7 +248,10 @@ function TransferDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { data: members } = useSuspenseQuery(workspaceMembersQuery(workspaceId));
+  // Prefetched by the loader, but the dialog can open first: it waits in
+  // place rather than suspending (which would blank the whole page).
+  const membersQuery = useQuery(workspaceMembersQuery(workspaceId));
+  const members = membersQuery.data ?? [];
   const transfer = useTransferOwnership(workspaceId);
   const candidates = members.filter((m) => m.role !== "WORKSPACE_OWNER" && m.active);
   const [userId, setUserId] = useState("");
@@ -292,7 +295,13 @@ function TransferDialog({
             value={userId}
             onValueChange={setUserId}
             disabled={!candidates.length}
-            placeholder={candidates.length ? "Choose an active member" : "No other active members"}
+            placeholder={
+              membersQuery.isPending
+                ? "Loading members…"
+                : candidates.length
+                  ? "Choose an active member"
+                  : "No other active members"
+            }
             options={candidates.map((m) => ({
               value: m.userId,
               label: m.user.name,

@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Page, PageHeader } from "@/components/page";
 import { toast } from "@/lib/toast";
 import { Avatar } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { meQuery, projectsQuery, workspaceQuery, workspaceStatsQuery } from "@/lib/queries";
@@ -45,7 +46,7 @@ function Profile() {
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const { data: projects } = useSuspenseQuery(projectsQuery(workspaceId));
-  const { data: stats } = useQuery(workspaceStatsQuery(workspaceId));
+  const { data: stats, isPending: statsPending } = useQuery(workspaceStatsQuery(workspaceId));
   const update = useUpdateProfile();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -82,7 +83,11 @@ function Profile() {
 
   const stat = (value: number | undefined, label: string) => (
     <div className="flex flex-col gap-0.5 rounded-lg border border-line p-3">
-      <span className="text-2xl font-bold">{value ?? "–"}</span>
+      {value === undefined && statsPending ? (
+        <Skeleton className="my-1 h-6 w-8" />
+      ) : (
+        <span className="text-2xl font-bold">{value ?? "–"}</span>
+      )}
       <span className="text-xs text-muted">{label}</span>
     </div>
   );

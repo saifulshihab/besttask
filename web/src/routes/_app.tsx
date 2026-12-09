@@ -5,12 +5,14 @@ import { AvatarDirectory } from "@/components/ui/avatar-directory";
 import { hasSession } from "@/lib/auth";
 import { meQuery } from "@/lib/queries";
 import { useThemeSync } from "@/lib/theme";
+import { AppSkeleton } from "@/components/skeletons";
 
 /**
  * Every signed-in page sits under this pathless layout. The redirect happens
  * before anything renders, so there is no loading flash for signed-out users.
  */
 export const Route = createFileRoute("/_app")({
+  pendingComponent: AppSkeleton,
   beforeLoad: ({ location }) => {
     if (!hasSession())
       throw redirect({

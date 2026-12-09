@@ -4,6 +4,7 @@ import { NotificationTools } from "@/components/notifications/notification-bell"
 import { DueBanner, NotificationList } from "@/components/notifications/notification-list";
 import { Page, PageHeader } from "@/components/page";
 import { notificationsQuery } from "@/lib/queries";
+import { FeedPageSkeleton } from "@/components/skeletons";
 
 const searchSchema = z.object({
   unread: z.boolean().optional().catch(undefined),
@@ -11,6 +12,7 @@ const searchSchema = z.object({
 
 /** Every notification, a page at a time; the phone layout's way in. */
 export const Route = createFileRoute("/_app/w/$workspaceId/notifications")({
+  pendingComponent: () => <FeedPageSkeleton label="notifications" />,
   validateSearch: searchSchema,
   loader: ({ context: { queryClient }, params: { workspaceId } }) => {
     void queryClient.prefetchInfiniteQuery(notificationsQuery(workspaceId));

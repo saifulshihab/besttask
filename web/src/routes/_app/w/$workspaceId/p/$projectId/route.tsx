@@ -9,8 +9,10 @@ import { TaskPanel } from "@/components/tasks/task-panel";
 import { rememberProject } from "@/lib/last-visited";
 import { projectMembersQuery, projectQuery } from "@/lib/queries";
 import { useIsMobile } from "@/lib/use-mobile";
+import { ProjectSkeleton } from "@/components/skeletons";
 
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId")({
+  pendingComponent: ProjectSkeleton,
   loader: async ({ context: { queryClient }, params }) => {
     // Members feed the header avatars; start the request without waiting on it.
     void queryClient.prefetchQuery(projectMembersQuery(params.projectId));

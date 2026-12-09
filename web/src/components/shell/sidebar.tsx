@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   ChevronsUpDown,
@@ -379,8 +379,17 @@ function AccountMenu({ roleLabel }: { roleLabel: string }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
+  const router = useRouter();
+  const isOwner = workspace.role === "WORKSPACE_OWNER";
+  // Opening the menu starts loading the pages it links to (code and data), so
+  // they are usually ready by the time one is clicked.
+  const preload = () => {
+    const pages = ["/w/$workspaceId/profile", "/w/$workspaceId/account", "/w/$workspaceId/api-tokens"] as const;
+    for (const to of isOwner ? [...pages, "/w/$workspaceId/settings" as const] : pages)
+      void router.preloadRoute({ to, params: { workspaceId } }).catch(() => {});
+  };
   return (
-    <MenuRoot>
+    <MenuRoot onOpenChange={(open) => open && preload()}>
       <MenuTrigger
         className="flex min-h-11 w-full items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.5 text-left hover:bg-hover data-[popup-open]:bg-hover"
       >
@@ -401,7 +410,7 @@ function AccountMenu({ roleLabel }: { roleLabel: string }) {
         <MenuItem render={<Link to="/w/$workspaceId/api-tokens" params={{ workspaceId }} />}>API tokens</MenuItem>
         {/* Workspace settings and members are owner-only (U01, W03); the
             settings nav links on to Members. */}
-        {workspace.role === "WORKSPACE_OWNER" ? (
+        {isOwner ? (
           <>
             <MenuSeparator />
             <MenuItem render={<Link to="/w/$workspaceId/settings" params={{ workspaceId }} />}>

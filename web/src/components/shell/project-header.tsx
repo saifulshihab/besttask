@@ -3,6 +3,7 @@ import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -32,7 +33,7 @@ export function ProjectHeader() {
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const { data: project } = useSuspenseQuery(projectQuery(projectId));
   // Avatars are secondary; the header renders without waiting for them.
-  const { data: people = [] } = useQuery(projectMembersQuery(projectId));
+  const { data: people = [], isPending: peoplePending } = useQuery(projectMembersQuery(projectId));
   const [quickAdd, setQuickAdd] = useState(false);
   const current = useRouterState({
     select: (s) => s.location.pathname.split("/").at(-1) as ProjectTab,
@@ -70,6 +71,9 @@ export function ProjectHeader() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center -space-x-1.5">
+            {peoplePending
+              ? [0, 1, 2].map((i) => <Skeleton key={i} className="size-7 rounded-full ring-2 ring-canvas" />)
+              : null}
             {shown.map((person) => (
               <Avatar
                 key={person.userId}

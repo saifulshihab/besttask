@@ -12,6 +12,7 @@ import { meQuery, projectQuery, projectTasksQuery } from "@/lib/queries";
 import { todayString } from "@/lib/task-filters";
 import { useUpdateTask } from "@/lib/task-mutations";
 import type { Task } from "@/lib/types";
+import { ListSkeleton } from "@/components/skeletons";
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -27,6 +28,7 @@ const searchSchema = z.object({
  * and panel edits show here at once.
  */
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId/my-work")({
+  pendingComponent: ListSkeleton,
   validateSearch: searchSchema,
   loader: ({ context: { queryClient }, params: { projectId } }) =>
     Promise.all([

@@ -10,8 +10,10 @@ import {
   projectTasksQuery,
 } from "@/lib/queries";
 import { DEFAULT_SORT, hasFilters, matchesFilters, sortTasks, taskSearchSchema, type TaskSearch } from "@/lib/task-filters";
+import { BoardSkeleton } from "@/components/skeletons";
 
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId/board")({
+  pendingComponent: BoardSkeleton,
   validateSearch: taskSearchSchema,
   loader: ({ context: { queryClient }, params: { projectId } }) =>
     Promise.all([

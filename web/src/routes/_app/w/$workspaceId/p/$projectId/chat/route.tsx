@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { projectChannelsQuery, projectMembersQuery } from "@/lib/queries";
 import { useIsMobile } from "@/lib/use-mobile";
+import { ChatSkeleton } from "@/components/skeletons";
 
 /**
  * The chat screen: a column of the project's channels and direct messages
@@ -9,6 +10,7 @@ import { useIsMobile } from "@/lib/use-mobile";
  * at /chat, a conversation full width at /chat/<id>.
  */
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId/chat")({
+  pendingComponent: ChatSkeleton,
   loader: ({ context: { queryClient }, params: { projectId } }) =>
     Promise.all([
       queryClient.ensureQueryData(projectChannelsQuery(projectId)),

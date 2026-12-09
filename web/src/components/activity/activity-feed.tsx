@@ -7,6 +7,8 @@ import { describe, type ActivityEntry } from "@/lib/activity";
 import { STATUSES, statusPillColors } from "@/lib/design";
 import { dayHeading, relativeTime } from "@/lib/format";
 import { ACTIVITY_PAGE_SIZE, activityQuery, projectsQuery } from "@/lib/queries";
+import { FeedRows } from "@/components/skeletons";
+import { LoadingRegion } from "@/components/ui/skeleton";
 
 /** Entries shown at first and added by each "Load more". */
 const STEP = ACTIVITY_PAGE_SIZE;
@@ -63,7 +65,11 @@ export function ActivityFeed({ workspaceId, projectId }: { workspaceId: string; 
   }, [feed.entries]);
 
   if (days.length === 0 && feed.loading)
-    return <p className="m-0 p-7 text-center text-sm text-muted">Loading activity…</p>;
+    return (
+      <LoadingRegion label="activity">
+        <FeedRows rows={6} />
+      </LoadingRegion>
+    );
 
   if (days.length === 0)
     return (

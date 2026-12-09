@@ -47,6 +47,8 @@ import {
 } from "@/lib/task-mutations";
 import type { Comment, Label, Priority, ProjectDetail, Task } from "@/lib/types";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LoadingRegion } from "@/components/ui/skeleton";
+import { TaskPanelSkeleton, TimelineRows } from "@/components/skeletons";
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
 /** A borderless field inside the properties card; it shows a fill on hover or while open. */
@@ -103,14 +105,17 @@ export function TaskPanel({
               onClose={onClose}
             />
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-              <BaseDialog.Title className="m-0 text-lg font-bold">
-                {single.isError ? "This task is no longer available" : "Loading task…"}
-              </BaseDialog.Title>
-              {single.isError ? (
+            single.isError ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+                <BaseDialog.Title className="m-0 text-lg font-bold">This task is no longer available</BaseDialog.Title>
                 <Button onClick={onClose}>Close</Button>
-              ) : null}
-            </div>
+              </div>
+            ) : (
+              <>
+                <BaseDialog.Title className="sr-only">Loading task</BaseDialog.Title>
+                <TaskPanelSkeleton />
+              </>
+            )
           )}
         </BaseDialog.Popup>
       </BaseDialog.Portal>
@@ -740,6 +745,10 @@ function Timeline({
   const loadingMore = isFetchingNextPage || needEvents;
 
   const count = comments.data?.length ?? 0;
+  // "All" mixes comments and events, so it waits for both; Comments only for
+  // its own list. Showing either half first would reorder the list under you.
+  const loading = comments.isPending || (tab === "all" && activity.isPending);
+  const failed = comments.isError || (tab === "all" && activity.isError);
   const tabClass = (on: boolean) =>
     cn(
       "h-7 rounded-md border-0 px-2.5 text-xs",
@@ -766,32 +775,50 @@ function Timeline({
         </button>
         </div>
       </div>
+      {failed ? (
+        <div role="alert" className="flex items-center gap-3 text-sm text-muted">
+          {comments.isError ? "Couldn’t load the comments." : "Couldn’t load the activity."}
+          <Button
+            size="sm"
+            onClick={() => {
+              if (comments.isError) void comments.refetch();
+              if (activity.isError) void activity.refetch();
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {loading ? (
+        <LoadingRegion label="activity">
+          <TimelineRows />
+        </LoadingRegion>
+      ) : failed && items.length === 0 ? null : (
       <ol className="m-0 flex list-none flex-col gap-3 p-0 text-sm text-ink-2">
-        {visible.map((item) =>
-          item.kind === "comment" ? (
-            <CommentItem
-              key={item.comment.id}
-              projectId={project.id}
-              taskId={task.id}
-              comment={item.comment}
-              mine={item.comment.author.id === meId}
-              editable={!project.archivedAt}
-            />
-          ) : (
-            <li key={item.id} className="flex items-start gap-2.5">
-              <span aria-hidden className="mx-2 my-1.5 size-2 shrink-0 rounded-full bg-faint" />
-              <span className="flex-1 leading-normal">
-                <b className="font-semibold text-ink">{item.actor}</b> {item.text}
-              </span>
-              <span className="text-xs whitespace-nowrap text-muted">{relativeTime(item.at)}</span>
-            </li>
-          ),
-        )}
-        {items.length === 0 && !comments.isPending && !activity.isPending ? (
-          <li className="text-muted">Nothing here yet.</li>
-        ) : null}
-      </ol>
-      {hasMore ? (
+          {visible.map((item) =>
+            item.kind === "comment" ? (
+              <CommentItem
+                key={item.comment.id}
+                projectId={project.id}
+                taskId={task.id}
+                comment={item.comment}
+                mine={item.comment.author.id === meId}
+                editable={!project.archivedAt}
+              />
+            ) : (
+              <li key={item.id} className="flex items-start gap-2.5">
+                <span aria-hidden className="mx-2 my-1.5 size-2 shrink-0 rounded-full bg-faint" />
+                <span className="flex-1 leading-normal">
+                  <b className="font-semibold text-ink">{item.actor}</b> {item.text}
+                </span>
+                <span className="text-xs whitespace-nowrap text-muted">{relativeTime(item.at)}</span>
+              </li>
+            ),
+          )}
+          {items.length === 0 ? <li className="text-muted">Nothing here yet.</li> : null}
+        </ol>
+      )}
+      {hasMore && !loading ? (
         <button
           type="button"
           onClick={() => setShown((s) => ({ ...s, limit: s.limit + TIMELINE_STEP }))}

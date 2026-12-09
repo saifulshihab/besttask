@@ -5,8 +5,10 @@ import { ChatProvider } from "@/lib/chat";
 import { rememberWorkspace } from "@/lib/last-visited";
 import { projectsQuery, workspaceQuery, workspacesQuery } from "@/lib/queries";
 import { SelectedProjectProvider } from "@/lib/selected-project";
+import { AppSkeleton } from "@/components/skeletons";
 
 export const Route = createFileRoute("/_app/w/$workspaceId")({
+  pendingComponent: AppSkeleton,
   loader: async ({ context: { queryClient }, params: { workspaceId } }) => {
     // All shell data loads in parallel; the sidebar renders from cache after.
     await Promise.all([

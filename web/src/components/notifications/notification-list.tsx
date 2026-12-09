@@ -21,6 +21,8 @@ export const useNotificationSummary = (workspaceId: string) => {
   return useQuery(notificationSummaryQuery(workspaceId, project?.id ?? null));
 };
 import { useIsMobile } from "@/lib/use-mobile";
+import { FeedRows } from "@/components/skeletons";
+import { LoadingRegion } from "@/components/ui/skeleton";
 
 /** "Lina assigned you WEB-12", with the names and IDs in bold. */
 const headline = (n: AppNotification): ReactNode => {
@@ -107,7 +109,12 @@ export function NotificationList({
     });
   };
 
-  if (list.isPending) return <p className="m-0 px-1 py-6 text-center text-sm text-muted">Loading…</p>;
+  if (list.isPending)
+    return (
+      <LoadingRegion label="notifications">
+        <FeedRows rows={4} className="flex flex-col" />
+      </LoadingRegion>
+    );
   if (list.isError)
     return (
       <div className="flex flex-col items-center gap-2 py-6 text-center">
