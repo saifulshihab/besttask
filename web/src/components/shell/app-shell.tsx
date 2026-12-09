@@ -48,6 +48,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [lastAppPage, setLastAppPage] = useState<{ workspaceId: string; href: string } | null>(null);
   if (!inSettings && (lastAppPage?.href !== here || lastAppPage.workspaceId !== workspaceId))
     setLastAppPage({ workspaceId, href: here });
+  // Slide the sidebars only when switching between them, not on first load.
+  const [shownSettings, setShownSettings] = useState(inSettings);
+  const [swapped, setSwapped] = useState(false);
+  if (shownSettings !== inSettings) {
+    setShownSettings(inSettings);
+    setSwapped(true);
+  }
   const backHref = lastAppPage?.workspaceId === workspaceId ? lastAppPage.href : `/w/${workspaceId}`;
 
   return (
@@ -64,9 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       {mobile ? null : inSettings ? (
-        <SettingsSidebar backHref={backHref} />
+        <SettingsSidebar backHref={backHref} animate={swapped} />
       ) : (
         <Sidebar
+          animate={swapped}
           onCreateWorkspace={() => setModal("workspace")}
           onCreateProject={() => setModal("project")}
           onOpenSearch={() => setModal("search")}

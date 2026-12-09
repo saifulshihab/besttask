@@ -64,10 +64,13 @@ export function Sidebar({
   onCreateWorkspace,
   onCreateProject,
   onOpenSearch,
+  animate = false,
 }: {
   onCreateWorkspace: () => void;
   onCreateProject: () => void;
   onOpenSearch: () => void;
+  /** Slide the contents in, as when coming back from settings. */
+  animate?: boolean;
 }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
@@ -80,7 +83,10 @@ export function Sidebar({
   return (
     <nav
       aria-label="Primary"
-      className="sticky top-0 box-border flex h-svh w-[248px] shrink-0 flex-col gap-4 self-start border-r border-line bg-sidebar px-3 py-3.5"
+      className={cn(
+        "sticky top-0 box-border flex h-svh w-[248px] shrink-0 flex-col gap-4 self-start overflow-x-hidden border-r border-line bg-sidebar px-3 py-3.5",
+        animate && "motion-safe:*:animate-slide-from-left",
+      )}
     >
       <WorkspaceMenu onCreateWorkspace={onCreateWorkspace} />
 

@@ -71,7 +71,7 @@ const navItem =
   "flex h-[34px] items-center gap-2.5 rounded-[7px] px-2.5 text-left text-base font-normal text-ink-2 no-underline transition-colors hover:bg-hover hover:text-ink-2 data-[status=active]:bg-accent-soft data-[status=active]:font-semibold data-[status=active]:text-ink";
 
 /** Replaces the app sidebar while a settings page is open (desktop). */
-export function SettingsSidebar({ backHref }: { backHref: string }) {
+export function SettingsSidebar({ backHref, animate = false }: { backHref: string; animate?: boolean }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
   const pages = useSettingsPages();
   const sections = [
@@ -82,7 +82,11 @@ export function SettingsSidebar({ backHref }: { backHref: string }) {
   return (
     <nav
       aria-label="Settings"
-      className="sticky top-0 box-border flex h-svh w-[248px] shrink-0 flex-col gap-4 self-start overflow-y-auto border-r border-line bg-sidebar px-3 py-3.5"
+      className={cn(
+        "sticky top-0 box-border flex h-svh w-[248px] shrink-0 flex-col gap-4 self-start overflow-x-hidden overflow-y-auto border-r border-line bg-sidebar px-3 py-3.5",
+        // The column stays put; its contents slide in.
+        animate && "motion-safe:*:animate-slide-from-right",
+      )}
     >
       <BackToApp
         href={backHref}
