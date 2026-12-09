@@ -99,8 +99,8 @@ export function Sidebar({
         <NotificationBell workspaceId={workspaceId} />
       </div>
 
-      {/* The project and workspace links scroll when they outgrow the window;
-          the switchers, search and account menu stay put. */}
+      {/* The project links scroll when they outgrow the window; the
+          switchers, search and account menu stay put. */}
       <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3">
         <div className="flex flex-col gap-0.5">
           <ProjectMenu onCreateProject={onCreateProject} />
@@ -170,21 +170,6 @@ export function Sidebar({
           ) : null}
         </div>
 
-        {/* The workspace directory and settings are owner-only (U01, W03). */}
-        {isOwner ? (
-          <div className="flex flex-col gap-0.5">
-            <span className="px-2.5 pb-1 text-xs font-semibold text-muted">Workspace</span>
-            <WorkspaceLink to="/w/$workspaceId/members" icon={<Users size={16} aria-hidden />}>
-              Members
-            </WorkspaceLink>
-            <WorkspaceLink
-              to="/w/$workspaceId/settings"
-              icon={<SlidersHorizontal size={16} aria-hidden />}
-            >
-              Settings
-            </WorkspaceLink>
-          </div>
-        ) : null}
       </div>
 
       <AccountMenu roleLabel={ROLE_LABELS[currentRole]} />
@@ -339,39 +324,13 @@ function ProjectMenu({ onCreateProject }: { onCreateProject: () => void }) {
   );
 }
 
-function WorkspaceLink({
-  to,
-  icon,
-  children,
-}: {
-  to: "/w/$workspaceId/members" | "/w/$workspaceId/settings";
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
-  return (
-    <Link
-      to={to}
-      params={{ workspaceId }}
-      className={cn(
-        navItem,
-        navOff,
-        "data-[status=active]:bg-accent-soft data-[status=active]:font-semibold data-[status=active]:text-ink",
-      )}
-      activeProps={{ "aria-current": "page" }}
-    >
-      {icon}
-      <span className="flex-1">{children}</span>
-    </Link>
-  );
-}
-
 function WorkspaceMenu({ onCreateWorkspace }: { onCreateWorkspace: () => void }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const navigate = useNavigate();
-  const roleText = workspace.role === "WORKSPACE_OWNER" ? "Owner" : "Member";
+  const isOwner = workspace.role === "WORKSPACE_OWNER";
+  const roleText = isOwner ? "Owner" : "Member";
 
   return (
     <MenuRoot>
@@ -392,6 +351,21 @@ function WorkspaceMenu({ onCreateWorkspace }: { onCreateWorkspace: () => void })
         <ChevronsUpDown size={16} className="text-muted" aria-hidden />
       </MenuTrigger>
       <MenuPopup matchTrigger>
+        {/* The workspace's own pages are owner-only (U01, W03). */}
+        {isOwner ? (
+          <>
+            <MenuLabel>{workspace.name}</MenuLabel>
+            <MenuItem render={<Link to="/w/$workspaceId/settings" params={{ workspaceId }} />}>
+              <SlidersHorizontal size={15} className="text-muted" aria-hidden />
+              Workspace settings
+            </MenuItem>
+            <MenuItem render={<Link to="/w/$workspaceId/members" params={{ workspaceId }} />}>
+              <Users size={15} className="text-muted" aria-hidden />
+              Members
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        ) : null}
         <MenuLabel>Workspaces</MenuLabel>
         {workspaces.map((w) => (
           <MenuItem
@@ -415,7 +389,6 @@ function WorkspaceMenu({ onCreateWorkspace }: { onCreateWorkspace: () => void })
 function AccountMenu({ roleLabel }: { roleLabel: string }) {
   const { workspaceId } = useParams({ from: "/_app/w/$workspaceId" });
   const { data: me } = useSuspenseQuery(meQuery);
-  const navigate = useNavigate();
   return (
     <MenuRoot>
       <MenuTrigger
@@ -431,16 +404,12 @@ function AccountMenu({ roleLabel }: { roleLabel: string }) {
       </MenuTrigger>
       <MenuPopup side="top" matchTrigger>
         <MenuLabel>Signed in as {me.name}</MenuLabel>
-        <MenuItem
-          onClick={() => void navigate({ to: "/w/$workspaceId/profile", params: { workspaceId } })}
-        >
-          Profile
-        </MenuItem>
-        <MenuItem
-          onClick={() => void navigate({ to: "/w/$workspaceId/account", params: { workspaceId } })}
-        >
+        <MenuItem render={<Link to="/w/$workspaceId/profile" params={{ workspaceId }} />}>Profile</MenuItem>
+        <MenuItem render={<Link to="/w/$workspaceId/account" params={{ workspaceId }} />}>
           Account settings
         </MenuItem>
+        <MenuItem render={<Link to="/w/$workspaceId/api-tokens" params={{ workspaceId }} />}>API tokens</MenuItem>
+        <MenuSeparator />
         {/* The session listener in main.tsx redirects to /login once tokens clear. */}
         <MenuItem tone="danger" onClick={() => void signOut()}>
           Sign out

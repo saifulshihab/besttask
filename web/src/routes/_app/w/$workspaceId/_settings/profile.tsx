@@ -10,7 +10,7 @@ import { meQuery, projectsQuery, workspaceQuery, workspaceStatsQuery } from "@/l
 import { ROLE_LABELS } from "@/lib/design";
 import { useUpdateProfile } from "@/lib/workspace-mutations";
 
-export const Route = createFileRoute("/_app/w/$workspaceId/profile")({
+export const Route = createFileRoute("/_app/w/$workspaceId/_settings/profile")({
   loader: ({ context: { queryClient }, params }) => {
     void queryClient.prefetchQuery(workspaceStatsQuery(params.workspaceId));
   },
