@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { Priority, TaskStatus } from "../generated/prisma/enums.js";
 import type { Actor } from "../lib/actor.js";
-import { badRequest } from "../lib/errors.js";
+import { AppError, badRequest, conflict } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { undo } from "../lib/recovery.js";
 import * as activity from "../modules/activity/activity.service.js";
@@ -374,7 +374,7 @@ export const registerTools = (server: McpServer, actor: Actor) => {
     {
       title: "Update task",
       description:
-        "Changes a task's fields. Only the fields you pass change; pass null to clear description, assignee or due date. A new status puts the task at the end of that board column.",
+        `Changes a task's fields. Only the fields you pass change; pass null to clear description, assignee or due date. A new status puts the task at the end of that board column. When you rewrite a description you read earlier, pass that text as expectedDescription so you don't overwrite someone else's newer edit.`,
       inputSchema: {
         task: taskRef,
         title: z.string().min(1).max(200).optional(),
@@ -384,6 +384,14 @@ export const registerTools = (server: McpServer, actor: Actor) => {
           .nullable()
           .optional()
           .describe("Markdown (GitHub flavored); null clears it"),
+        expectedDescription: z
+          .string()
+          .max(10_000)
+          .nullable()
+          .optional()
+          .describe(
+            `With description: the description as ${TOOL.getTask} returned it (null if it had none). If it has changed since, nothing is updated and the call fails; read the task again and reapply your edit.`,
+          ),
         status: z.enum(TaskStatus).optional(),
         priority: z.enum(Priority).optional(),
         assignee: z
@@ -409,6 +417,9 @@ export const registerTools = (server: McpServer, actor: Actor) => {
         const fields = {
           ...(args.title === undefined ? {} : { title: args.title }),
           ...(args.description === undefined ? {} : { description: args.description }),
+          ...(args.expectedDescription === undefined
+            ? {}
+            : { expectedDescription: args.expectedDescription }),
           ...(args.status === undefined ? {} : { status: args.status }),
           ...(args.priority === undefined ? {} : { priority: args.priority }),
           ...(assigneeId === undefined ? {} : { assigneeId }),
@@ -421,7 +432,13 @@ export const registerTools = (server: McpServer, actor: Actor) => {
 
         let task = current;
         if (Object.keys(fields).length > 0)
-          task = await tasks.update(actor, id, updateTaskSchema.parse(fields));
+          task = await tasks.update(actor, id, updateTaskSchema.parse(fields)).catch((error: unknown) => {
+            if (error instanceof AppError && error.statusCode === 409 && args.expectedDescription !== undefined)
+              throw conflict(
+                `The description changed since you read it, so nothing was updated (labels included). Call ${TOOL.getTask} for its current text, reapply your edit to that, and pass it as expectedDescription.`,
+              );
+            throw error;
+          });
         const attached = new Set(task.labels.map((l) => l.id));
         for (const labelId of add)
           if (!attached.has(labelId)) task = await tasks.attachLabel(actor, id, labelId);

@@ -1179,6 +1179,25 @@ try {
     (await tool(pat, "update_task", { task: created.data.key })).error !== null,
     "MCP update needs a field",
   );
+  const staleAgent = await tool(pat, "update_task", {
+    task: created.data.key,
+    description: "Overwrites a newer edit",
+    expectedDescription: "What the agent read earlier",
+  });
+  check(
+    staleAgent.error?.includes("changed since you read it") &&
+      (await tool(pat, "get_task", { task: created.data.key })).data.description === "Edited by an agent",
+    "MCP refuses a description edit over newer text and changes nothing",
+  );
+  const carefulAgent = await tool(pat, "update_task", {
+    task: created.data.key,
+    description: "Edited by an agent, carefully",
+    expectedDescription: "Edited by an agent",
+  });
+  check(
+    carefulAgent.data?.description === "Edited by an agent, carefully",
+    "MCP applies a description edit made over the current text",
+  );
   await tool(pat, "add_comment", { task: created.data.key, body: "From MCP" });
   const fetched = await tool(pat, "get_task", { task: created.data.id });
   check(
