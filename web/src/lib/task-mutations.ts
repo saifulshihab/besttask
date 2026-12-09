@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toastError, undoToast } from "./toast";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { nextLabelColor } from "./design";
-import { keys } from "./queries";
+import { keys, taskQuery } from "./queries";
 import type { Comment, Label, ProjectPerson, Recovery, SavedView, Task, TaskStatus } from "./types";
 
 /**
@@ -28,14 +28,23 @@ export const writeTask = (
 
 export type TaskPatch = Partial<
   Pick<Task, "title" | "description" | "status" | "priority" | "assigneeId" | "dueDate">
->;
+> & {
+  /**
+   * With `description`: the text the edit started from. The API refuses the
+   * edit (409) if the stored description has changed since; the caller
+   * handles that (see `useSaveDescription`), so no error toast is shown.
+   */
+  expectedDescription?: string | null;
+};
+
+const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409;
 
 export const useUpdateTask = (workspaceId: string, projectId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: TaskPatch }) =>
       api<Task>(`/tasks/${id}`, { method: "PATCH", body: patch }),
-    onMutate: async ({ id, patch }) => {
+    onMutate: async ({ id, patch: { expectedDescription: _, ...patch } }) => {
       await qc.cancelQueries({ queryKey: keys.projectTasks(projectId) });
       const previous = qc.getQueryData<Task[]>(keys.projectTasks(projectId));
       const before = previous?.find((t) => t.id === id) ?? qc.getQueryData<Task>(keys.task(id));
@@ -55,10 +64,10 @@ export const useUpdateTask = (workspaceId: string, projectId: string) => {
       }));
       return { previous, before };
     },
-    onError: (error, { id }, context) => {
+    onError: (error, { id, patch }, context) => {
       if (context?.previous) qc.setQueryData(keys.projectTasks(projectId), context.previous);
       if (context?.before) qc.setQueryData(keys.task(id), context.before);
-      toastError(error);
+      if (!(isConflict(error) && patch.expectedDescription !== undefined)) toastError(error);
     },
     onSuccess: (task, { patch }, context) => {
       writeTask(qc, projectId, task.id, () => task);
@@ -68,6 +77,41 @@ export const useUpdateTask = (workspaceId: string, projectId: string) => {
         void qc.invalidateQueries({ queryKey: keys.projects(workspaceId) });
     },
   });
+};
+
+export type DescriptionSave =
+  | { status: "saved" }
+  /** Someone else changed it first; `latest` is the task as it is now (already in the cache). */
+  | { status: "conflict"; latest: Task }
+  /** Any other failure, already shown as an error toast. */
+  | { status: "failed" };
+
+/**
+ * Saves a description only if it is still `base`, the text the edit started
+ * from. On a conflict nothing is saved: the latest task is fetched into the
+ * cache and returned, for the caller to retry or ask. Works after the calling
+ * component unmounts (a panel closed mid-edit).
+ */
+export const useSaveDescription = (workspaceId: string, projectId: string) => {
+  const qc = useQueryClient();
+  const update = useUpdateTask(workspaceId, projectId);
+  return async (id: string, description: string | null, base: string | null): Promise<DescriptionSave> => {
+    try {
+      await update.mutateAsync({ id, patch: { description, expectedDescription: base } });
+      return { status: "saved" };
+    } catch (error) {
+      if (!isConflict(error)) return { status: "failed" };
+      try {
+        const latest = await qc.fetchQuery({ ...taskQuery(id), staleTime: 0 });
+        writeTask(qc, projectId, id, () => latest);
+        void qc.invalidateQueries({ queryKey: keys.taskActivity(id) });
+        return { status: "conflict", latest };
+      } catch (fetchError) {
+        toastError(fetchError);
+        return { status: "failed" };
+      }
+    }
+  };
 };
 
 export const useTaskLabel = (projectId: string) => {

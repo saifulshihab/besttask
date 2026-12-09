@@ -195,7 +195,7 @@ and notifies people as if you did it in the app. Tasks are referred to by key
 | Tools | |
 | --- | --- |
 | Orientation | `whoami`, `list_workspaces`, `list_projects`, `list_project_members`, `list_labels` |
-| Tasks | `list_tasks`, `get_task` (with subtasks and comments), `create_task`, `update_task` (fields and labels), `delete_task`, `undo_delete` |
+| Tasks | `list_tasks`, `get_task` (with subtasks and comments), `create_task`, `update_task` (fields and labels; refuses a description edit made over newer text when given `expectedDescription`), `delete_task`, `undo_delete` |
 | Comments | `list_comments`, `add_comment`, `edit_comment`, `delete_comment` |
 | Labels | `create_label`, `delete_label` |
 | Awareness | `list_notifications`, `mark_notifications_read`, `project_activity` |

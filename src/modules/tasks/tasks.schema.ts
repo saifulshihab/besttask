@@ -31,9 +31,20 @@ export const updateTaskSchema = z
     assigneeId: z.uuid().nullable(),
     dueDate: z.coerce.date().nullable(),
     position: z.number().int().min(0),
+    /**
+     * The description this edit started from. When given, the update applies
+     * only if the stored description still matches (empty and null are the
+     * same); otherwise it fails with 409 and changes nothing, so two people
+     * editing at once can't silently overwrite each other.
+     */
+    expectedDescription: z.string().trim().max(10_000).nullable(),
   })
   .partial()
-  .refine((data) => Object.keys(data).length > 0, "Provide at least one field");
+  .refine((data) => Object.keys(data).length > 0, "Provide at least one field")
+  .refine(
+    (data) => data.expectedDescription === undefined || data.description !== undefined,
+    { message: "expectedDescription goes with description", path: ["expectedDescription"] },
+  );
 
 /**
  * Drag and drop: put the task in `status`, just before `beforeId` (a task in
