@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ActivityFeed } from "@/components/activity/activity-feed";
 import { activityQuery } from "@/lib/queries";
+import { FeedPageSkeleton } from "@/components/skeletons";
 
 /** Project Activity page: the project's events, for every role (A06). */
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId/activity")({
+  pendingComponent: () => <FeedPageSkeleton label="activity" />,
   loader: ({ context: { queryClient }, params: { projectId } }) =>
     queryClient.ensureInfiniteQueryData(activityQuery(projectId)),
   component: ProjectActivity,

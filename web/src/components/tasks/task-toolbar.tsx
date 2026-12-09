@@ -1,19 +1,28 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ArrowUpDown, Check, Plus, Search, X } from "lucide-react";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { SearchClear } from "@/components/ui/field";
 import { MenuPopup, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { PRIORITIES, STATUSES, STATUS_ORDER } from "@/lib/design";
+import { meQuery } from "@/lib/queries";
 import { DEFAULT_SORT, hasFilters, SORTS, type SortId, type TaskSearch } from "@/lib/task-filters";
 import type { Label, Priority } from "@/lib/types";
+import { LabelChip, PriorityIcon, StatusDot, UnassignedIcon } from "./task-badges";
 
 type ArrayKey = "status" | "priority" | "assignee" | "label";
 
 interface Option {
   id: string;
   name: string;
-  dot?: string;
+  /** The value's icon, as the task panel shows it (status dot, priority bars, avatar). */
+  icon?: ReactNode;
+  /** The icon at the active chip's size, where it differs. */
+  chipIcon?: ReactNode;
+  /** Replaces icon and name in the menu and the active chip: labels show as their colored chip. */
+  content?: ReactNode;
 }
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -45,29 +54,39 @@ export function TaskToolbar({
   afterSort?: ReactNode;
 }) {
   const filtering = hasFilters(search);
+  const { data: me } = useSuspenseQuery(meQuery);
   const filters: { key: ArrayKey; label: string; options: Option[]; empty?: string }[] = [
     {
       key: "status",
       label: "Status",
-      options: STATUS_ORDER.map((s) => ({ id: s, name: STATUSES[s].name, dot: STATUSES[s].dot })),
+      options: STATUS_ORDER.map((s) => ({ id: s, name: STATUSES[s].name, icon: <StatusDot status={s} /> })),
     },
     {
       key: "assignee",
       label: "Assignee",
       options: [
-        { id: "me", name: "Me" },
-        { id: "none", name: "Unassigned" },
+        {
+          id: "me",
+          name: "Me",
+          icon: <Avatar user={me} size="xs" />,
+          chipIcon: <Avatar user={me} size="xs" className="size-4 text-[7px]" />,
+        },
+        { id: "none", name: "Unassigned", icon: <UnassignedIcon />, chipIcon: <UnassignedIcon className="size-4" /> },
       ],
     },
     {
       key: "priority",
       label: "Priority",
-      options: PRIORITY_ORDER.map((p) => ({ id: p, name: PRIORITIES[p].name })),
+      options: PRIORITY_ORDER.map((p) => ({ id: p, name: PRIORITIES[p].name, icon: <PriorityIcon priority={p} /> })),
     },
     {
       key: "label",
       label: "Label",
-      options: labels.map((l) => ({ id: l.id, name: l.name })),
+      options: labels.map((l) => ({
+        id: l.id,
+        name: l.name,
+        content: <LabelChip label={l} />,
+      })),
       empty: "No labels in this project yet. Add them in project settings.",
     },
   ];
@@ -163,7 +182,8 @@ function FilterChip({
   empty?: string;
   onChange: (ids: string[]) => void;
 }) {
-  const names = options.filter((o) => selected.includes(o.id)).map((o) => o.name);
+  const chosen = options.filter((o) => selected.includes(o.id));
+  const names = chosen.map((o) => o.name);
   const active = selected.length > 0;
   const toggle = (id: string) =>
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
@@ -180,8 +200,12 @@ function FilterChip({
           <span className="box-border flex size-4 items-center justify-center rounded-[4px] border-[1.5px] border-faint bg-canvas group-data-[checked]:border-accent group-data-[checked]:bg-accent">
             <Check size={11} strokeWidth={3.4} className="text-white" aria-hidden />
           </span>
-          {o.dot ? <span aria-hidden className={cn("box-border size-2.5 shrink-0 rounded-full", o.dot)} /> : null}
-          <span className="flex-1">{o.name}</span>
+          {o.content ?? (
+            <>
+              {o.icon}
+              <span className="flex-1">{o.name}</span>
+            </>
+          )}
         </BaseMenu.CheckboxItem>
       ))}
       {options.length === 0 && empty ? (
@@ -208,7 +232,21 @@ function FilterChip({
           }
         >
           {active ? (
-            names.length > 1 ? `${label} · ${names.length}` : `${label}: ${names[0]}`
+            names.length > 1 ? (
+              `${label} · ${names.length}`
+            ) : (
+              // One value: shown as in the menu, with its icon (or, for a
+              // label, its colored chip).
+              <span className="inline-flex items-center gap-1.5">
+                {label}:
+                {chosen[0]?.content ?? (
+                  <>
+                    {chosen[0]?.chipIcon ?? chosen[0]?.icon}
+                    {names[0]}
+                  </>
+                )}
+              </span>
+            )
           ) : (
             <>
               <Plus size={13} strokeWidth={2.4} aria-hidden />

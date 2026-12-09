@@ -24,6 +24,8 @@ import {
 } from "@/lib/task-filters";
 import { useDeleteView, useSaveView } from "@/lib/task-mutations";
 import type { SavedView } from "@/lib/types";
+import { ListSkeleton } from "@/components/skeletons";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 const listSearchSchema = taskSearchSchema.extend({
   subtasks: z.boolean().optional().catch(undefined),
@@ -37,6 +39,7 @@ type ListSearch = z.infer<typeof listSearchSchema>;
 const VIEW_KEYS = ["q", "status", "priority", "assignee", "label", "sort"] as const;
 
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId/list")({
+  pendingComponent: ListSkeleton,
   validateSearch: listSearchSchema,
   loader: ({ context: { queryClient }, params: { projectId } }) => {
     void queryClient.prefetchQuery(projectViewsQuery(projectId));
@@ -56,7 +59,7 @@ function ListPage() {
   const { data: tasks } = useSuspenseQuery(projectTasksQuery(projectId));
   const { data: labels } = useSuspenseQuery(projectLabelsQuery(projectId));
   const { data: me } = useSuspenseQuery(meQuery);
-  const { data: views = [] } = useQuery(projectViewsQuery(projectId));
+  const { data: views = [], isPending: viewsPending } = useQuery(projectViewsQuery(projectId));
 
   const topLevel = useMemo(() => tasks.filter((t) => !t.parentTaskId), [tasks]);
   const visible = useMemo(
@@ -95,7 +98,7 @@ function ListPage() {
         labels={labels}
         shown={visible.length}
         total={topLevel.length}
-        leading={<ViewsMenu views={views} active={activeView} projectId={projectId} onApply={applyView} />}
+        leading={<ViewsMenu views={views} loading={viewsPending} active={activeView} projectId={projectId} onApply={applyView} />}
         beforeSort={
           <button
             type="button"
@@ -147,11 +150,13 @@ function ListPage() {
 
 function ViewsMenu({
   views,
+  loading,
   active,
   projectId,
   onApply,
 }: {
   views: SavedView[];
+  loading: boolean;
   active?: SavedView;
   projectId: string;
   onApply: (view: SavedView | null) => void;
@@ -183,7 +188,12 @@ function ViewsMenu({
             </button>
           </div>
         ))}
-        {views.length === 0 ? (
+        {loading ? (
+          <LoadingRegion label="saved views" className="flex flex-col gap-2 px-2.5 py-2">
+            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-24" />
+          </LoadingRegion>
+        ) : views.length === 0 ? (
           <span className="px-2.5 py-1.5 text-xs text-muted">Set filters, then “Save view”.</span>
         ) : null}
       </MenuPopup>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, KeyRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
@@ -56,7 +57,18 @@ export function ApiTokensSection({ className }: { className: string }) {
       </div>
 
       {tokens.isPending ? (
-        <p className="m-0 text-sm text-muted">Loading tokens…</p>
+        <LoadingRegion label="tokens" className="flex flex-col gap-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="flex items-center gap-3 rounded-lg border border-line p-3">
+              <Skeleton className="size-8 rounded-lg" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3.5 w-36" />
+                <Skeleton className="h-2.5 w-56 max-w-full" />
+              </div>
+              <Skeleton className="h-8 w-16" />
+            </div>
+          ))}
+        </LoadingRegion>
       ) : tokens.isError ? (
         <p role="alert" className="m-0 text-sm text-danger">
           Couldn’t load your tokens.

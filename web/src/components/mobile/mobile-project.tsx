@@ -40,6 +40,8 @@ import { useUpdateProfile } from "@/lib/workspace-mutations";
 import { Sheet, sheetInput } from "./sheet";
 import { badgeText } from "@/components/notifications/notification-bell";
 import { useNotificationSummary } from "@/components/notifications/notification-list";
+import { FeedRows } from "@/components/skeletons";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 type Page = "board" | "mine" | "activity" | "more";
 type SheetState =
@@ -216,6 +218,17 @@ export function MobileProject({ workspaceId, project }: { workspaceId: string; p
                 </div>
               </article>
             ))}
+            {tasksQuery.isPending ? (
+              <LoadingRegion label="tasks" className="flex flex-col gap-2.5">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-3.5">
+                    <Skeleton className="h-2.5 w-12" />
+                    <Skeleton className="h-4 w-[80%]" />
+                    <Skeleton className="h-6 w-24" />
+                  </div>
+                ))}
+              </LoadingRegion>
+            ) : null}
             {cards.length === 0 && !tasksQuery.isPending ? (
               <div className="flex flex-col items-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-line p-[22px] text-center">
                 <span className="text-base font-medium text-ink-2">
@@ -623,7 +636,13 @@ function MobileActivity({ projectId }: { projectId: string }) {
   return (
     <>
       <h1 className="my-1 text-xl font-bold">Activity</h1>
-      <Suspense fallback={<p className="py-6 text-center text-muted">Loading activity…</p>}>
+      <Suspense
+        fallback={
+          <LoadingRegion label="activity">
+            <FeedRows rows={5} />
+          </LoadingRegion>
+        }
+      >
         <MobileActivityList projectId={projectId} />
       </Suspense>
     </>

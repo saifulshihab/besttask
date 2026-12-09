@@ -7,6 +7,7 @@ import { TaskToolbar } from "@/components/tasks/task-toolbar";
 import { currentMonth, MONTH_PATTERN } from "@/lib/calendar";
 import { meQuery, projectLabelsQuery, projectQuery, projectTasksQuery } from "@/lib/queries";
 import { matchesFilters, sortTasks, taskSearchSchema, todayString, type TaskSearch } from "@/lib/task-filters";
+import { CalendarSkeleton } from "@/components/skeletons";
 
 const calendarSearchSchema = taskSearchSchema.extend({
   /** The month shown, YYYY-MM; omitted for the current month. */
@@ -14,6 +15,7 @@ const calendarSearchSchema = taskSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/_app/w/$workspaceId/p/$projectId/calendar")({
+  pendingComponent: CalendarSkeleton,
   validateSearch: calendarSearchSchema,
   loader: ({ context: { queryClient }, params: { projectId } }) =>
     Promise.all([

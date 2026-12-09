@@ -3,6 +3,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useInfiniteQuery, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Check,
+  CheckCheck,
   Link2,
   Ellipsis,
   Maximize2,
@@ -47,6 +48,8 @@ import {
 } from "@/lib/task-mutations";
 import type { Comment, Label, Priority, ProjectDetail, Task } from "@/lib/types";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LoadingRegion } from "@/components/ui/skeleton";
+import { TaskPanelSkeleton, TimelineRows } from "@/components/skeletons";
 
 const PRIORITY_ORDER: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
 /** A borderless field inside the properties card; it shows a fill on hover or while open. */
@@ -73,6 +76,10 @@ export function TaskPanel({
   onClose: () => void;
 }) {
   const [full, setFull] = useState(false);
+  // Closing slides the panel out first; the URL loses `?task=` (onClose) once
+  // that has finished, which unmounts it.
+  const [open, setOpen] = useState(true);
+  const close = () => setOpen(false);
   const tasks = useQuery(projectTasksQuery(project.id));
   const cached = tasks.data?.find((t) => t.id === taskId);
   // Links can point at a task the list has not loaded (or that was deleted).
@@ -80,14 +87,20 @@ export function TaskPanel({
   const task = cached ?? single.data;
 
   return (
-    <BaseDialog.Root open onOpenChange={(open) => !open && onClose()}>
+    <BaseDialog.Root
+      open={open}
+      onOpenChange={(next) => !next && close()}
+      onOpenChangeComplete={(next) => !next && onClose()}
+    >
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="fixed inset-0 z-30 bg-backdrop-soft transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <BaseDialog.Backdrop className="fixed inset-0 z-30 bg-backdrop-soft transition-opacity duration-200 data-[ending-style]:opacity-0 motion-safe:animate-fade-in motion-reduce:transition-none" />
         <BaseDialog.Popup
           aria-label={task ? `Task ${task.key}` : "Task"}
           className={cn(
             "fixed top-0 right-0 bottom-0 z-30 flex max-w-full flex-col border-l border-raised-edge bg-raised shadow-[-12px_0_32px_rgba(28,25,23,0.18)] outline-none",
-            "transition-transform duration-200 data-[ending-style]:translate-x-8 data-[starting-style]:translate-x-8",
+            // Slides in from the right edge when it opens and back out when
+            // it closes; appears and disappears in place with reduced motion.
+            "transition-transform duration-200 ease-in data-[ending-style]:translate-x-full motion-safe:animate-drawer-in motion-reduce:transition-none",
             full ? "w-full" : "w-[620px]",
           )}
         >
@@ -100,17 +113,20 @@ export function TaskPanel({
               allTasks={tasks.data ?? []}
               full={full}
               onToggleFull={() => setFull((f) => !f)}
-              onClose={onClose}
+              onClose={close}
             />
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-              <BaseDialog.Title className="m-0 text-lg font-bold">
-                {single.isError ? "This task is no longer available" : "Loading task…"}
-              </BaseDialog.Title>
-              {single.isError ? (
-                <Button onClick={onClose}>Close</Button>
-              ) : null}
-            </div>
+            single.isError ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+                <BaseDialog.Title className="m-0 text-lg font-bold">This task is no longer available</BaseDialog.Title>
+                <Button onClick={close}>Close</Button>
+              </div>
+            ) : (
+              <>
+                <BaseDialog.Title className="sr-only">Loading task</BaseDialog.Title>
+                <TaskPanelSkeleton />
+              </>
+            )
           )}
         </BaseDialog.Popup>
       </BaseDialog.Portal>
@@ -158,10 +174,19 @@ function PanelBody({
   const save = (patch: TaskPatch) =>
     update.mutate({ id: task.id, patch }, { onSuccess: () => setSavedAt(Date.now()) });
 
+  // The copy button shows a check mark for a moment after it copies.
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   const copy = async () => {
     const text = `${task.key}: ${task.title}`;
     try {
       await navigator.clipboard.writeText(text);
+      setCopied(true);
       toast(`Copied “${text}”`);
     } catch {
       toast.error("Couldn’t copy to the clipboard");
@@ -191,8 +216,17 @@ function PanelBody({
             Saved
           </span>
         ) : null}
-        <button type="button" aria-label="Copy task reference" onClick={copy} className={iconButton}>
-          <Link2 size={16} aria-hidden />
+        <button
+          type="button"
+          aria-label={copied ? "Copied task reference" : "Copy task reference"}
+          onClick={copy}
+          className={iconButton}
+        >
+          {copied ? (
+            <CheckCheck size={16} className="text-success" aria-hidden />
+          ) : (
+            <Link2 size={16} aria-hidden />
+          )}
         </button>
         <button
           type="button"
@@ -740,6 +774,10 @@ function Timeline({
   const loadingMore = isFetchingNextPage || needEvents;
 
   const count = comments.data?.length ?? 0;
+  // "All" mixes comments and events, so it waits for both; Comments only for
+  // its own list. Showing either half first would reorder the list under you.
+  const loading = comments.isPending || (tab === "all" && activity.isPending);
+  const failed = comments.isError || (tab === "all" && activity.isError);
   const tabClass = (on: boolean) =>
     cn(
       "h-7 rounded-md border-0 px-2.5 text-xs",
@@ -766,32 +804,50 @@ function Timeline({
         </button>
         </div>
       </div>
+      {failed ? (
+        <div role="alert" className="flex items-center gap-3 text-sm text-muted">
+          {comments.isError ? "Couldn’t load the comments." : "Couldn’t load the activity."}
+          <Button
+            size="sm"
+            onClick={() => {
+              if (comments.isError) void comments.refetch();
+              if (activity.isError) void activity.refetch();
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {loading ? (
+        <LoadingRegion label="activity">
+          <TimelineRows />
+        </LoadingRegion>
+      ) : failed && items.length === 0 ? null : (
       <ol className="m-0 flex list-none flex-col gap-3 p-0 text-sm text-ink-2">
-        {visible.map((item) =>
-          item.kind === "comment" ? (
-            <CommentItem
-              key={item.comment.id}
-              projectId={project.id}
-              taskId={task.id}
-              comment={item.comment}
-              mine={item.comment.author.id === meId}
-              editable={!project.archivedAt}
-            />
-          ) : (
-            <li key={item.id} className="flex items-start gap-2.5">
-              <span aria-hidden className="mx-2 my-1.5 size-2 shrink-0 rounded-full bg-faint" />
-              <span className="flex-1 leading-normal">
-                <b className="font-semibold text-ink">{item.actor}</b> {item.text}
-              </span>
-              <span className="text-xs whitespace-nowrap text-muted">{relativeTime(item.at)}</span>
-            </li>
-          ),
-        )}
-        {items.length === 0 && !comments.isPending && !activity.isPending ? (
-          <li className="text-muted">Nothing here yet.</li>
-        ) : null}
-      </ol>
-      {hasMore ? (
+          {visible.map((item) =>
+            item.kind === "comment" ? (
+              <CommentItem
+                key={item.comment.id}
+                projectId={project.id}
+                taskId={task.id}
+                comment={item.comment}
+                mine={item.comment.author.id === meId}
+                editable={!project.archivedAt}
+              />
+            ) : (
+              <li key={item.id} className="flex items-start gap-2.5">
+                <span aria-hidden className="mx-2 my-1.5 size-2 shrink-0 rounded-full bg-faint" />
+                <span className="flex-1 leading-normal">
+                  <b className="font-semibold text-ink">{item.actor}</b> {item.text}
+                </span>
+                <span className="text-xs whitespace-nowrap text-muted">{relativeTime(item.at)}</span>
+              </li>
+            ),
+          )}
+          {items.length === 0 ? <li className="text-muted">Nothing here yet.</li> : null}
+        </ol>
+      )}
+      {hasMore && !loading ? (
         <button
           type="button"
           onClick={() => setShown((s) => ({ ...s, limit: s.limit + TIMELINE_STEP }))}
