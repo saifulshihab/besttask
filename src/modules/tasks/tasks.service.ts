@@ -4,7 +4,7 @@ import { paginated, toSkipTake } from "../../lib/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { projectScope, taskScope } from "../../lib/scope.js";
 import type { Actor } from "../../lib/actor.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { scheduleDeletion } from "../../lib/recovery.js";
 import { notify, taskFollowers } from "../../lib/notifications.js";
 import { Role, TaskStatus } from "../../generated/prisma/enums.js";
@@ -286,25 +286,43 @@ export const update = async (
   taskId: string,
   input: UpdateTaskInput,
 ) => {
+  const { expectedDescription, ...patch } = input;
   const { task, workspaceId } = await taskScope(actor.id, taskId, Role.MEMBER);
-  const changes = changesOf(task, input);
+  const changes = changesOf(task, patch);
 
-  if (input.assigneeId !== undefined) {
-    await assertAssignee(task.projectId, input.assigneeId);
+  if (patch.assigneeId !== undefined) {
+    await assertAssignee(task.projectId, patch.assigneeId);
   }
 
-  const updated = await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      ...input,
-      ...completionPatch(task.status, input.status),
-      // A new status puts the task at the end of that column.
-      ...(input.status !== undefined && input.status !== task.status
-        ? { position: await endPosition(task.projectId) }
-        : {}),
-    },
-    include: taskInclude,
-  });
+  const data = {
+    ...patch,
+    ...completionPatch(task.status, patch.status),
+    // A new status puts the task at the end of that column.
+    ...(patch.status !== undefined && patch.status !== task.status
+      ? { position: await endPosition(task.projectId) }
+      : {}),
+  };
+  // With expectedDescription, the check and the write are one statement, so
+  // no other edit can land between them.
+  const updated =
+    expectedDescription === undefined
+      ? await prisma.task.update({ where: { id: taskId }, data, include: taskInclude })
+      : await prisma.task
+          .update({
+            where: {
+              id: taskId,
+              ...(expectedDescription
+                ? { description: expectedDescription }
+                : { OR: [{ description: null }, { description: "" }] }),
+            },
+            data,
+            include: taskInclude,
+          })
+          .catch((error: unknown) => {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")
+              throw conflict("Someone else changed this description while you were editing it.");
+            throw error;
+          });
 
   await recordActivity({
     projectId: task.projectId,
@@ -315,7 +333,7 @@ export const update = async (
     action: "task.updated",
     metadata: {
       title: updated.title,
-      fields: Object.keys(input),
+      fields: Object.keys(patch),
       changes,
     },
   });
@@ -370,7 +388,7 @@ const changesOf = (
     assigneeId: string | null;
     dueDate: Date | null;
   },
-  input: UpdateTaskInput,
+  input: Omit<UpdateTaskInput, "expectedDescription">,
 ) => {
   const changes: Record<string, { from: string | null; to: string | null }> =
     {};

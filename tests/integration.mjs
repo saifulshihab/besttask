@@ -225,6 +225,35 @@ try {
   await request(admin, `/tasks/${sub.id}`, "PATCH", {
     title: "Renamed subtask",
   });
+  // A description edit that names the text it started from applies only if
+  // nobody changed the description in between; empty and null are the same.
+  await request(admin, `/tasks/${sub.id}`, "PATCH", {
+    description: "- [ ] one\n- [ ] two",
+    expectedDescription: null,
+  });
+  await request(member, `/tasks/${sub.id}`, "PATCH", {
+    description: "- [x] one\n- [ ] two",
+    expectedDescription: "- [ ] one\n- [ ] two",
+  });
+  await request(
+    admin,
+    `/tasks/${sub.id}`,
+    "PATCH",
+    { description: "- [ ] one\n- [x] two", expectedDescription: "- [ ] one\n- [ ] two" },
+    409,
+  );
+  const afterConflict = await request(admin, `/tasks/${sub.id}`);
+  check(
+    afterConflict.description === "- [x] one\n- [ ] two",
+    "A stale description edit is refused and changes nothing",
+  );
+  await request(
+    admin,
+    `/tasks/${sub.id}`,
+    "PATCH",
+    { title: "No description", expectedDescription: null },
+    422,
+  );
   const comment = await request(
     member,
     `/tasks/${task.id}/comments`,

@@ -116,7 +116,7 @@ All allowed task actions below apply to accessible, active projects. Admins/memb
 | T03 | Add task through New task form | ✅ | ✅ | ✅ | Supports creating another task without closing the form. |
 | T04 | Add task inline in a board column or list | ✅ | ✅ | ✅ | Column creation uses the selected column's status. |
 | T05 | Edit task title | ✅ | ✅ | ✅ | Includes tasks created by other users. |
-| T06 | Edit task description | ✅ | ✅ | ✅ | Markdown, with Write and Preview tabs; autosaves when focus leaves the editor. Checklist boxes tick in place for anyone who can edit. |
+| T06 | Edit task description | ✅ | ✅ | ✅ | Markdown, with Write and Preview tabs; autosaves when focus leaves the editor. Checklist boxes tick in place for anyone who can edit. Saves are conditional on the text the edit started from (409 if someone else changed it). |
 | T07 | Change task status | ✅ | ✅ | ✅ | Backlog, To do, In progress, In review, Done, Cancelled. |
 | T08 | Move task between board columns by drag and drop | ✅ | ✅ | ✅ | Same permission as changing status. Dragging also reorders cards within a column; the order is shared by everyone on the project, and new tasks join at the end of their column. |
 | T09 | Change task priority | ✅ | ✅ | ✅ | Urgent, High, Medium, Low. |

@@ -44,9 +44,11 @@ import {
   useDuplicateTask,
   useEditComment,
   useTaskLabel,
+  useSaveDescription,
   useUpdateTask,
   type TaskPatch,
 } from "@/lib/task-mutations";
+import { taskTextAt, toggleTaskAt, toggleTaskByText } from "@/lib/markdown-tasks";
 import type { Comment, Label, Priority, ProjectDetail, Task } from "@/lib/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingRegion } from "@/components/ui/skeleton";
@@ -356,9 +358,11 @@ function PanelBody({
         </div>
 
         <DescriptionField
+          workspaceId={workspaceId}
+          projectId={project.id}
           task={task}
           disabled={!editable}
-          onSave={(description) => save({ description })}
+          onSaved={() => setSavedAt(Date.now())}
         />
 
         <Subtasks
@@ -446,20 +450,33 @@ const DESCRIPTION_MAX = 10_000;
  * (or Edit) opens an editor with Write and Preview tabs. The draft saves when
  * focus leaves the editor, on Save or ⌘/Ctrl+Enter, on Escape (which keeps the
  * panel open), and when the panel closes. Checklist boxes tick in place.
+ *
+ * Every save names the text it started from, so the API refuses it if someone
+ * else changed the description meanwhile. A ticked box then retries on the
+ * new text; an edit reopens with the draft and asks before replacing theirs.
  */
 function DescriptionField({
+  workspaceId,
+  projectId,
   task,
   disabled,
-  onSave,
+  onSaved,
 }: {
+  workspaceId: string;
+  projectId: string;
   task: Task;
   disabled: boolean;
-  onSave: (description: string | null) => void;
+  onSaved: () => void;
 }) {
+  const saveDescription = useSaveDescription(workspaceId, projectId);
   const current = task.description ?? "";
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [tab, setTab] = useState<"write" | "preview" | "latest">("write");
   const [draft, setDraft] = useState(current);
+  // The description the edit started from: what the save expects to replace.
+  const [base, setBase] = useState(current);
+  // Someone else saved first; the draft waits for "Save mine" or "Discard mine".
+  const [conflict, setConflict] = useState(false);
   const [synced, setSynced] = useState(current);
   if (current !== synced) {
     setSynced(current);
@@ -467,22 +484,72 @@ function DescriptionField({
     if (!editing) setDraft(current);
   }
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const persist = async (text: string, from: string) => {
+    const result = await saveDescription(task.id, text.trim() || null, from);
+    if (result.status === "saved") onSaved();
+    return result;
+  };
 
   const changed = (text: string) => text.trim() !== current.trim();
   const start = () => {
     if (disabled) return;
     preloadMarkdown();
     setDraft(current);
+    setBase(current);
     setTab("write");
     setEditing(true);
   };
-  const finish = () => {
-    if (changed(draft)) onSave(draft.trim() || null);
+  const close = () => {
     setEditing(false);
+    setConflict(false);
+  };
+  const finish = () => {
+    const text = draft;
+    const from = base;
+    close();
+    if (!changed(text)) return;
+    void persist(text, from).then((result) => {
+      if (result.status !== "conflict") return;
+      const latest = result.latest.description ?? "";
+      if (!mounted.current) return keepLostDraft(text);
+      // Back to the editor with the draft, now measured against their text.
+      setDraft(text);
+      setBase(latest);
+      setConflict(true);
+      setTab("write");
+      setEditing(true);
+    });
   };
   const cancel = () => {
     setDraft(current);
-    setEditing(false);
+    close();
+  };
+
+  // Ticks a box in the saved text; if someone changed the description first,
+  // ticks the same item (found by its text) in theirs.
+  const tick = (offset: number, checked: boolean) => {
+    const from = current;
+    const next = toggleTaskAt(from, offset, checked);
+    if (next === from) return;
+    const item = taskTextAt(from, offset);
+    const failed = () =>
+      toast.error(`Couldn’t ${checked ? "tick" : "untick"} that item: the description just changed. Try again.`);
+    void persist(next, from).then(async (result) => {
+      if (result.status !== "conflict") return;
+      const latest = result.latest.description ?? "";
+      const again = item === null ? null : toggleTaskByText(latest, item, checked);
+      if (again === null) return failed();
+      if (again === latest) return; // Already that way in their version.
+      if ((await persist(again, latest)).status === "conflict") failed();
+    });
   };
 
   // Caret at the end when the editor opens or returns to Write.
@@ -493,15 +560,20 @@ function DescriptionField({
     el.setSelectionRange(el.value.length, el.value.length);
   }, [editing, tab]);
 
-  // Closing the panel mid-edit keeps the draft, as leaving the field does.
-  const latest = useRef({ editing, draft, current, onSave });
+  // Closing the panel mid-edit keeps the draft, as leaving the field does;
+  // after a conflict it is not saved over their text unasked.
+  const latest = useRef({ editing, conflict, draft, base, current, persist });
   useEffect(() => {
-    latest.current = { editing, draft, current, onSave };
+    latest.current = { editing, conflict, draft, base, current, persist };
   });
   useEffect(
     () => () => {
-      const { editing, draft, current, onSave } = latest.current;
-      if (editing && draft.trim() !== current.trim()) onSave(draft.trim() || null);
+      const { editing, conflict, draft, base, current, persist } = latest.current;
+      if (!editing || draft.trim() === current.trim()) return;
+      if (conflict) return keepLostDraft(draft);
+      void persist(draft, base).then((result) => {
+        if (result.status === "conflict") keepLostDraft(draft);
+      });
     },
     [],
   );
@@ -529,12 +601,9 @@ function DescriptionField({
               if (window.getSelection()?.toString()) return;
               start();
             }}
-            className={cn(
-              "-mx-2.5 rounded-lg px-2.5 py-1.5",
-              !disabled && "cursor-text hover:bg-row-hover",
-            )}
+            className={cn("-mx-2.5 rounded-lg px-2.5 py-1.5", !disabled && "cursor-text hover:bg-row-hover")}
           >
-            <MarkdownView source={current} onChange={disabled ? undefined : (next) => onSave(next)} />
+            <MarkdownView source={current} onToggle={disabled ? undefined : tick} />
           </div>
         ) : disabled ? (
           <p className="m-0 text-sm text-muted">No description.</p>
@@ -552,7 +621,7 @@ function DescriptionField({
       </section>
     );
 
-  const tabButton = (id: "write" | "preview", label: string) => (
+  const tabButton = (id: typeof tab, label: string) => (
     <button
       type="button"
       aria-pressed={tab === id}
@@ -570,10 +639,11 @@ function DescriptionField({
       // not count as leaving the editor.
       tabIndex={-1}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) finish();
+        // After a conflict, only Save mine or Discard mine decides.
+        if (!conflict && !e.currentTarget.contains(e.relatedTarget as Node | null)) finish();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !conflict) {
           // Leave the editor, not the panel.
           e.stopPropagation();
           e.preventDefault();
@@ -592,8 +662,18 @@ function DescriptionField({
         <div className="flex items-center gap-0.5 rounded-md bg-hover p-0.5" role="group" aria-label="Editor view">
           {tabButton("write", "Write")}
           {tabButton("preview", "Preview")}
+          {conflict ? tabButton("latest", "Their version") : null}
         </div>
       </div>
+      {conflict ? (
+        <p role="alert" className="m-0 rounded-lg border border-warn-line bg-warn-soft px-3 py-2.5 text-sm text-warn-ink">
+          Someone else changed this description while you were editing. Your text is kept below: compare it with{" "}
+          <button type="button" onClick={() => setTab("latest")} className="font-semibold underline underline-offset-2">
+            their version
+          </button>
+          , then save yours over it or discard yours.
+        </p>
+      ) : null}
       <div className="rounded-lg border border-accent bg-transparent">
         {tab === "write" ? (
           <textarea
@@ -607,8 +687,14 @@ function DescriptionField({
           />
         ) : (
           <div className="max-h-[520px] min-h-36 overflow-y-auto px-3.5 py-3">
-            {draft.trim() ? (
-              <MarkdownView source={draft} onChange={setDraft} />
+            {tab === "latest" ? (
+              current.trim() ? (
+                <MarkdownView source={current} />
+              ) : (
+                <p className="m-0 text-sm text-muted">They cleared the description.</p>
+              )
+            ) : draft.trim() ? (
+              <MarkdownView source={draft} onToggle={(offset, checked) => setDraft((d) => toggleTaskAt(d, offset, checked))} />
             ) : (
               <p className="m-0 text-sm text-muted">Nothing to preview yet.</p>
             )}
@@ -626,16 +712,31 @@ function DescriptionField({
         </span>
         <div className="flex items-center gap-1.5">
           <Button variant="ghost" size="sm" onClick={cancel}>
-            Cancel
+            {conflict ? "Discard mine" : "Cancel"}
           </Button>
           <Button variant="primary" size="sm" onClick={finish}>
-            Save
+            {conflict ? "Save mine" : "Save"}
           </Button>
         </div>
       </div>
     </section>
   );
 }
+
+/**
+ * A draft that could not be saved after its editor closed (the panel closed,
+ * and someone else had changed the description): offer it for copying rather
+ * than lose it or overwrite theirs.
+ */
+const keepLostDraft = (text: string) => {
+  toast.error("Your description edit wasn’t saved: someone else changed the description first.", {
+    duration: 20_000,
+    action: {
+      label: "Copy my text",
+      onClick: () => void navigator.clipboard.writeText(text).then(() => toast("Copied your text")),
+    },
+  });
+};
 
 function LabelsField({
   projectId,

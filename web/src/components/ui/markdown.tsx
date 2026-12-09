@@ -13,22 +13,19 @@ import { cn } from "@/lib/cn";
  */
 export default function Markdown({
   source,
-  onChange,
+  onToggle,
   className,
 }: {
   source: string;
-  /** Makes checklist boxes tickable: called with the source with that box ticked or unticked. */
-  onChange?: (next: string) => void;
+  /**
+   * Makes checklist boxes tickable: called with where the ticked item starts
+   * in `source` (see `lib/markdown-tasks.ts`) and its new state.
+   */
+  onToggle?: (offset: number, checked: boolean) => void;
   className?: string;
 }) {
-  const toggle = onChange
-    ? (offset: number, checked: boolean) => {
-        const next = toggleTaskAt(source, offset, checked);
-        if (next !== source) onChange(next);
-      }
-    : null;
   return (
-    <ToggleContext.Provider value={toggle}>
+    <ToggleContext.Provider value={onToggle ?? null}>
       <div
         className={cn(
           "min-w-0 text-base leading-normal break-words text-ink",
@@ -156,16 +153,4 @@ function textOf(node: unknown): string {
   if (n.type === "text") return n.value ?? "";
   if (n.tagName === "ul" || n.tagName === "ol") return "";
   return (n.children ?? []).map(textOf).join("");
-}
-
-/**
- * `source` with the checklist box of the list item starting at `offset`
- * ticked or unticked, or unchanged when no box is there.
- */
-function toggleTaskAt(source: string, offset: number, checked: boolean): string {
-  const match = /^((?:[-*+]|\d{1,9}[.)])[ \t]+\[)[ xX]\]/.exec(source.slice(offset));
-  const prefix = match?.[1];
-  if (prefix === undefined) return source;
-  const at = offset + prefix.length;
-  return source.slice(0, at) + (checked ? "x" : " ") + source.slice(at + 1);
 }
