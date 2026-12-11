@@ -1,12 +1,15 @@
 # BestTask
 
-Full-stack project and task management: workspaces, Kanban boards, labels,
-comments, and an activity feed. The **Express REST API** holds the domain logic;
-the **web app** is a React single-page app (Vite, TanStack Router and TanStack
-Query) that calls the REST API from the browser with Bearer tokens kept in
-`localStorage`. The backend is structured so the same
-services can later be exposed through an MCP server without duplicating
-authorization or business rules.
+A full-stack project and task manager with a **built-in MCP server**, so AI
+assistants like Claude Code and Cursor can read, create and update your tasks
+as you, with exactly your permissions.
+
+I built BestTask mainly to **learn the Model Context Protocol (MCP)**. Instead
+of a toy demo, it puts an MCP server on top of a real app with authentication,
+roles, activity history and notifications. Everything the AI does shows up in
+the app as if you did it.
+
+👉 Jump to [Connecting an AI assistant (MCP)](#connecting-an-ai-assistant-mcp)
 
 ## Stack
 
